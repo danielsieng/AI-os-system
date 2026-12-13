@@ -1,0 +1,176 @@
+# AI OS: Project Guide
+
+This file tells Claude (and future me) what this app is, how it should look and behave, and how the code is set up. Read it before changing anything.
+
+## Status
+
+- **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
+- Next: put it online so I can install it on my iPhone, then Version 2 (Gym), then the AI Coach.
+
+## How to try it
+
+- **On a computer:** open `index.html` in a browser (Chrome or Safari). Everything works except offline mode, which needs a real web address.
+- **On iPhone/iPad:** once the app is online, open its address in Safari, tap the Share button, then "Add to Home Screen".
+- **After changing any file**, bump `VERSION` in `service-worker.js` (e.g. `aios-v2`) so phones pick up the new version.
+
+## About me (the builder)
+
+- I'm a beginner. Explain things in plain words, with no jargon unless you explain it too.
+- **Ask me before any big decision**, such as adding a library or framework, changing how data is saved, changing the folder layout, or anything that deletes data. Small fixes are fine without asking.
+- After each change, tell me in 2 or 3 sentences what changed and how to try it.
+- Keep the code as simple as possible. Fewer files and fewer tools are better than clever ones.
+
+## What the app is
+
+**AI OS** is my personal "operating system" for leveling up my life. It's a web app that I add to my iPhone home screen (and iPad), so it opens full screen like a real app.
+
+When it opens, it shows a **futuristic, animated home screen** with **one tile per module**. Tapping a tile opens that module.
+
+### Main quest: "Ascension"
+
+At the top of the home screen is my main quest, **Ascension**, shown as a banner with my level and progress. Ascension has phases, in this order:
+
+1. **Body** (training, sleep, nutrition)
+2. **Mindset** (discipline, focus, learning)
+3. **Money**
+4. **YouTube channel**
+
+Body and Mindset come first. Money and YouTube are shown on the banner as locked or "upcoming" until I decide to unlock them.
+
+## My schedule (important)
+
+I work nights. **My "day" runs from about 5 PM to 10 AM.**
+
+- A day does **not** reset at midnight. It resets at a fixed **day reset time** of **4:00 PM** (decided), just before I wake, so a quest done at 3 AM counts for the day that started the evening before.
+- All "today", streaks and daily stats use this rule. Keep the reset time in one setting so it's easy to change.
+- Greetings and wording should fit this, for example "Good evening" when I wake up, not "Good morning".
+
+## Visual style: original, designed by me
+
+- The look is **my own original design**. Do **not** copy Jarvis, Iron Man, Solo Leveling's art, or any existing app or game UI. Solo Leveling only inspires the *idea* of daily quests and leveling, not the visuals.
+- Feel: futuristic, dark background, glowing accents, smooth animations.
+- Animations should be subtle and quick (under about half a second), and run smoothly on an iPhone. Respect the iPhone "Reduce Motion" setting by turning big animations off when it is on.
+- All colors, fonts and glow strength live in **one place** (CSS variables at the top of `styles.css`) so I can restyle the whole app by editing a few lines.
+- Design for phone first (portrait), then make sure it also looks good on iPad (more tiles per row).
+- Buttons and tiles must be big enough to tap easily (at least 44 by 44 points).
+
+### Starter theme: "Nocturne" (placeholder, I'll redesign it later)
+
+Picked by Claude for now, since I work nights. Easy to change in `styles.css`.
+
+- Background: near-black deep navy (`#070A12`), panels slightly lighter (`#0E1424`) and see-through with a soft blur.
+- Main accent: electric teal (`#3CF2C8`) for glows, borders and active tiles.
+- XP and rewards: warm amber (`#FFB547`).
+- Text: soft white (`#E8ECF5`), dimmed text grey-blue (`#7C869E`).
+- Font: the iPhone's built-in system font (no downloads), with a monospace font for numbers like XP and levels.
+- Signature motion: thin glowing lines that slowly drift across the background, and tiles that "power on" one after another when the home screen opens.
+
+## Modules
+
+Each module is one tile on the home screen.
+
+| Order | Module | What it does | When |
+|---|---|---|---|
+| 1 | **Daily Quests** | Solo Leveling style daily tasks that give XP | **Version 1** |
+| 2 | **Gym** | Log workouts, sets, reps, weights | **Version 2** |
+| 3 | Mate | Room cleaning tasks and checklists | Later |
+| 4 | **AI Coach** (motivation coach) | AI chat coach that reads my quest progress | **After Gym** (see below) |
+| 5 | Supplements | Track what I take and when | Later |
+| 6 | Finance | Money tracking | Later |
+| 7 | News | News briefing | Later |
+| 8 | Stock briefing | Market and stock summary | Later |
+
+Modules that aren't built yet show on the home screen as **locked tiles** (dimmed, with "Coming soon"), so I can see the whole plan.
+
+Modules that need outside information (AI Coach, news, stocks) will need internet services and maybe API keys later. **Ask me before adding any of those.**
+
+## Version 1: home screen + Daily Quests
+
+### Home screen
+- Animated "boot up" intro when the app opens (short, and can be skipped by tapping).
+- Ascension banner at the top: player level, XP bar, current phase.
+- Grid of module tiles below. Only Daily Quests is active; the rest are locked.
+
+### Daily Quests
+- A list of today's quests. **Starter quests** (I'll add more later):
+
+  | Quest | Stat | XP |
+  |---|---|---|
+  | Take a shower after I wake up | Body | 10 |
+  | Get to work on time | Mindset | 20 |
+  | Take my supplements | Body | 10 |
+  | Do skincare before bed | Body | 10 |
+
+- I can add, edit and delete quests, and set how much XP each one gives.
+- Each quest belongs to a stat (Body or Mindset to start).
+- Tapping a quest marks it done, with a satisfying animation, and adds XP.
+- Completing all quests for the day gives a bonus and a "Daily Quest Complete" screen.
+- Quests reset at the day reset time (see "My schedule").
+- **Streak**: number of days in a row I finished all quests.
+- **Levels**: XP adds up to a player level. Keep the level formula simple and in one function so it's easy to tune.
+- Unfinished quests: no punishment in V1, the streak just breaks. (A "penalty" idea can come later; ask me first.)
+
+### Done when
+- I can add the app to my iPhone home screen and it opens full screen with no browser bar.
+- My quests, XP, level and streak are still there after closing and reopening the app.
+- It works with no internet once it has been opened once.
+
+## Version 2: Gym
+- Log a workout: exercise, sets, reps, weight.
+- See past workouts and personal bests.
+- Finishing a workout gives XP to the Body stat and can tick off a matching daily quest.
+- Details to plan with me before starting V2.
+
+## Later: AI Coach (planned after Gym)
+
+The motivation coach becomes an **AI coach** I can chat with. Agreed with me in Dec 2026; plan only, no code yet.
+
+- **What it does:** chats with me, knows my quests, streak, level and (later) gym progress, and gives encouragement, reminders and honest feedback. It should fit my night schedule (my "morning" is around 5 PM).
+- **AI model:** Claude **Haiku 5.5** (`claude-haiku-5-5`), the cheapest Claude model. It's plenty for a daily coach. Rough cost: **under $1 a month** at about 30 chats a day, paid as prepaid API credits (the key itself is free).
+- **Keeping the key safe:** the API key must **never** be inside the app's files, because anyone could read it there. Instead, a **small server** (a single short function online) holds the key. The app sends my message plus a short summary of my progress to that server, the server asks Claude, and the answer comes back.
+- **What gets sent:** only what the coach needs (quest names, done or not, streak, level). Keep it short to keep costs low.
+- **Still to decide with me before building:** where the small server runs, the coach's personality and tone, whether chat history is saved on the device, and a monthly spending limit on the API account.
+
+## How it's built (tech)
+
+**Decided (Dec 2026):** plain HTML, CSS and JavaScript as a PWA.
+
+- **Plain HTML, CSS and JavaScript.** No frameworks, no build tools, no installs needed. Open `index.html` and it works.
+- It's a **PWA** (Progressive Web App): a website with a small "manifest" file and app icon, so iPhone lets me add it to the home screen and it opens full screen. A small "service worker" file makes it work offline.
+- **Data is saved on the device** using the browser's `localStorage` (a small built-in storage box in the browser). No accounts, no server, no cloud for now.
+  - All saving and loading goes through one file (`storage.js`) so it can be swapped for cloud sync later without touching the rest of the app.
+  - Note: if I delete the app from my home screen or clear Safari data, the saved data is lost. Add an **Export / Import backup** button (saves a file I can keep) so I don't lose progress.
+  - iPhone and iPad will **not** share data in this version, since each device keeps its own copy.
+- **Hosting**: an iPhone can only install the app from a real web address (https). A free option such as GitHub Pages or Netlify is the likely choice. **Ask me before setting this up.**
+
+### Planned file layout
+
+```
+ai-os/
+  CLAUDE.md          this file
+  index.html         the app's single page
+  styles.css         all styling; theme colors at the top
+  app.js             starts the app, switches between home screen and modules
+  storage.js         all saving and loading of data
+  day.js             the "my day runs 5 PM to 10 AM" logic (day reset time)
+  modules/
+    quests.js        Daily Quests module
+    gym.js           Gym module (Version 2)
+  manifest.json      tells iPhone the app's name, icon and colors
+  service-worker.js  makes the app work offline
+  icons/             app icons for the home screen
+```
+
+Each module is one file in `modules/`, and adding a module should mean: create its file, add its tile. Nothing else.
+
+## Rules for writing code here
+
+- Keep it simple and readable. Short functions, clear names, comments that explain *why* in plain English.
+- No new libraries or tools without asking me.
+- Test on a phone-sized screen after every visual change.
+- Never delete or reset my saved data without asking. If the shape of saved data changes, write code that upgrades old data instead of wiping it.
+
+## Open decisions (ask me)
+
+1. My own final theme (I'll design it later; "Nocturne" is a placeholder).
+2. Where to host it so I can install it on my iPhone.

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets the app use the whole iPhone screen, including around the notch -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI OS</title>
+
+  <!-- These lines make iPhone/iPad treat it like a real app when added to the home screen -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI OS">
+  <meta name="theme-color" content="#070A12">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Drifting glowing lines in the background -->
+  <div class="bg" aria-hidden="true">
+    <span></span><span></span><span></span><span></span>
+  </div>
+
+  <!-- Boot intro. Tap anywhere to skip. -->
+  <div id="boot" class="boot">
+    <div class="boot-mark"></div>
+    <div class="boot-title">AI&nbsp;OS</div>
+    <div class="boot-line"><i></i></div>
+    <div class="boot-sub" id="boot-sub">Initializing</div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <main id="view-home" class="view">
+    <header class="top">
+      <div>
+        <div class="greet" id="greet">Good evening</div>
+        <div class="date" id="today-label"></div>
+      </div>
+      <div class="streak" id="streak-chip" title="Streak"></div>
+    </header>
+
+    <!-- Main quest: Ascension -->
+    <section class="ascension panel" id="ascension">
+      <div class="asc-head">
+        <span class="label">Main Quest</span>
+        <span class="label dim" id="phase-label"></span>
+      </div>
+      <div class="asc-row">
+        <div class="asc-name">Ascension</div>
+        <div class="asc-level"><small>LV</small><b id="level">1</b></div>
+      </div>
+      <div class="bar"><i id="xp-bar"></i></div>
+      <div class="asc-xp mono" id="xp-text"></div>
+      <div class="phases" id="phases"></div>
+    </section>
+
+    <!-- Module tiles get added here by app.js -->
+    <section class="tiles" id="tiles"></section>
+
+    <footer class="foot">
+      <button class="link-btn" id="btn-backup">Backup &amp; restore</button>
+    </footer>
+  </main>
+
+  <!-- DAILY QUESTS -->
+  <main id="view-quests" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Daily Quests</div>
+        <div class="date" id="reset-label"></div>
+      </div>
+      <button class="back" id="btn-add" aria-label="Add quest">+</button>
+    </header>
+
+    <section class="panel q-summary">
+      <div class="q-count"><b id="q-done">0</b><span>/</span><span id="q-total">0</span></div>
+      <div class="q-meta">
+        <div class="bar"><i id="q-bar"></i></div>
+        <div class="dim small" id="q-hint"></div>
+      </div>
+    </section>
+
+    <ul class="quests" id="quest-list"></ul>
+    <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
+  </main>
+
+  <!-- Pop-up sheet for adding/editing a quest -->
+  <div class="sheet-wrap hidden" id="sheet">
+    <form class="sheet panel" id="quest-form">
+      <div class="label" id="sheet-title">New quest</div>
+      <label>Quest
+        <input id="f-title" maxlength="60" required placeholder="e.g. Read 10 pages">
+      </label>
+      <div class="two">
+        <label>Stat
+          <select id="f-stat">
+            <option value="body">Body</option>
+            <option value="mind">Mindset</option>
+          </select>
+        </label>
+        <label>XP
+          <input id="f-xp" type="number" min="1" max="500" value="10" inputmode="numeric">
+        </label>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="f-delete">Delete</button>
+        <button type="button" class="btn ghost" id="f-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pop-up sheet for backup -->
+  <div class="sheet-wrap hidden" id="backup">
+    <div class="sheet panel">
+      <div class="label">Backup &amp; restore</div>
+      <p class="small dim">Your progress is saved only on this device. Save a backup file now and then so you never lose it.</p>
+      <div class="sheet-actions col">
+        <button class="btn" id="b-export">Save backup file</button>
+        <label class="btn ghost file-btn">Restore from file
+          <input type="file" id="b-import" accept="application/json,.json">
+        </label>
+        <button class="btn ghost" id="b-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Big celebration screen + small pop-up messages -->
+  <div class="celebrate hidden" id="celebrate"></div>
+  <div class="toast" id="toast"></div>
+
+  <!-- Scripts. Order matters: helpers first, app last. -->
+  <script src="day.js"></script>
+  <script src="storage.js"></script>
+  <script src="modules/quests.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

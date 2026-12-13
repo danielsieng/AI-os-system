@@ -1,0 +1,46 @@
+// service-worker.js
+// Keeps a copy of the app's files on the phone so it opens with no internet.
+// When you change any file, bump VERSION so phones fetch the new files.
+
+const VERSION = "aios-v1";
+const FILES = [
+  "./",
+  "index.html",
+  "styles.css",
+  "day.js",
+  "storage.js",
+  "app.js",
+  "modules/quests.js",
+  "manifest.json",
+  "icons/icon-180.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png",
+];
+
+// First install: save all the files.
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)));
+  self.skipWaiting();
+});
+
+// New version: delete old saved copies.
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+  );
+  self.clients.claim();
+});
+
+// Every request: try the internet first so updates show up, fall back to the saved copy.
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(VERSION).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});

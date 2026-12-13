@@ -1,0 +1,222 @@
+// app.js
+// Starts the app: loads saved data, draws the home screen, switches between
+// screens, and works out level, XP and streak.
+
+// The home screen tiles. To add a module later: build its file in modules/,
+// then set ready: true here.
+const MODULES = [
+  { id: "quests", name: "Daily Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
+  { id: "gym", name: "Gym", ready: false, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
+  { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
+  { id: "coach", name: "Coach", ready: false, icon: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" },
+  { id: "supps", name: "Supplements", ready: false, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
+  { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
+  { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
+  { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
+];
+
+// The phases of the main quest, in order. Unlock more by changing unlocked.
+const PHASES = [
+  { id: "body", name: "Body", unlocked: true },
+  { id: "mind", name: "Mindset", unlocked: true },
+  { id: "money", name: "Money", unlocked: false },
+  { id: "youtube", name: "YouTube", unlocked: false },
+];
+
+const App = {
+  data: null,
+
+  save() {
+    Storage.save(this.data);
+  },
+
+  // ---------- XP, level, streak ----------
+
+  // Total XP from every day ever logged, plus XP per stat.
+  xp() {
+    const total = { all: 0, body: 0, mind: 0 };
+    for (const day of Object.values(this.data.log)) {
+      for (const d of Object.values(day.done || {})) {
+        total.all += d.xp;
+        total[d.stat] = (total[d.stat] || 0) + d.xp;
+      }
+      total.all += day.bonus || 0;
+    }
+    return total;
+  },
+
+  // Level formula, all in one place so it's easy to tune.
+  // Level 1 -> 2 needs 50 XP, and each level after needs 25 more than the last.
+  level(totalXp = this.xp().all) {
+    let level = 1;
+    let need = 50;
+    let left = totalXp;
+    while (left >= need) {
+      left -= need;
+      level++;
+      need += 25;
+    }
+    return { level, into: left, need };
+  },
+
+  // Days in a row with every quest cleared. Today only counts once it's cleared,
+  // so the streak isn't "broken" while today is still in progress.
+  streak() {
+    let key = Day.key();
+    if (!this.data.log[key]?.bonus) key = Day.previous(key);
+    let count = 0;
+    while (this.data.log[key]?.bonus) {
+      count++;
+      key = Day.previous(key);
+    }
+    return count;
+  },
+
+  // ---------- Screens ----------
+
+  go(view) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
+    const el = document.getElementById("view-" + view);
+    el.classList.remove("hidden");
+    el.classList.remove("enter");
+    void el.offsetWidth; // restart the entrance animation
+    el.classList.add("enter");
+    window.scrollTo(0, 0);
+    if (view === "home") this.renderHome();
+    if (view === "quests") Quests.render(true);
+  },
+
+  renderHome() {
+    const xp = this.xp();
+    const lv = this.level(xp.all);
+    const streak = this.streak();
+
+    document.getElementById("greet").textContent = Day.greeting();
+    document.getElementById("today-label").textContent = Day.label();
+    document.getElementById("streak-chip").innerHTML =
+      `<span class="flame"></span><b class="mono">${streak}</b><small>day${streak === 1 ? "" : "s"}</small>`;
+
+    document.getElementById("level").textContent = lv.level;
+    document.getElementById("xp-bar").style.width = `${(lv.into / lv.need) * 100}%`;
+    document.getElementById("xp-text").textContent = `${lv.into} / ${lv.need} XP to level ${lv.level + 1}`;
+    document.getElementById("phase-label").textContent = "Phase 1 · Body & Mindset";
+
+    document.getElementById("phases").innerHTML = PHASES.map((p) =>
+      `<div class="phase ${p.unlocked ? "" : "locked"}">
+        <span>${p.name}</span>
+        <b class="mono">${p.unlocked ? (xp[p.id] || 0) + " XP" : "Locked"}</b>
+      </div>`).join("");
+
+    const tiles = document.getElementById("tiles");
+    tiles.innerHTML = "";
+    MODULES.forEach((m, i) => {
+      const t = document.createElement("button");
+      t.className = "tile panel" + (m.ready ? "" : " locked");
+      t.style.setProperty("--i", i);
+      let badge = "Coming soon";
+      if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
+      t.innerHTML = `
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>
+        <span class="tile-name">${m.name}</span>
+        <span class="tile-badge">${badge}</span>`;
+      t.onclick = () => (m.ready ? this.go(m.id) : this.toast("Coming soon"));
+      tiles.appendChild(t);
+    });
+  },
+
+  // ---------- Pop-ups ----------
+
+  openSheet(id) {
+    document.getElementById(id).classList.remove("hidden");
+  },
+  closeSheet(id) {
+    document.getElementById(id).classList.add("hidden");
+  },
+
+  toast(text) {
+    const t = document.getElementById("toast");
+    t.textContent = text;
+    t.classList.remove("show");
+    void t.offsetWidth;
+    t.classList.add("show");
+  },
+
+  celebrate(title, sub, ring = "") {
+    const c = document.getElementById("celebrate");
+    c.innerHTML = `<div class="cel-ring mono">${ring}</div>
+      <div class="cel-title"></div><div class="cel-sub"></div>
+      <div class="dim small">Tap to continue</div>`;
+    c.querySelector(".cel-title").textContent = title;
+    c.querySelector(".cel-sub").textContent = sub;
+    c.classList.remove("hidden");
+    c.onclick = () => c.classList.add("hidden");
+  },
+
+  // ---------- Boot intro ----------
+
+  boot() {
+    const boot = document.getElementById("boot");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const finish = () => {
+      if (boot.classList.contains("gone")) return;
+      boot.classList.add("gone");
+      document.body.classList.add("ready");
+      this.go("home");
+    };
+    if (reduce) return finish();
+    boot.onclick = finish;
+    const steps = ["Initializing", "Loading quests", "Syncing Ascension", "Online"];
+    steps.forEach((s, i) => setTimeout(() => (document.getElementById("boot-sub").textContent = s), i * 350));
+    setTimeout(finish, 1500);
+  },
+
+  // ---------- Backup ----------
+
+  initBackup() {
+    document.getElementById("btn-backup").onclick = () => this.openSheet("backup");
+    document.getElementById("b-close").onclick = () => this.closeSheet("backup");
+    document.getElementById("b-export").onclick = () => Storage.exportFile(this.data);
+    document.getElementById("b-import").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        this.data = await Storage.importFile(file);
+        this.save();
+        this.closeSheet("backup");
+        this.renderHome();
+        this.toast("Backup restored");
+      } catch (err) {
+        this.toast(err.message || "Couldn't read that file");
+      }
+      e.target.value = "";
+    };
+  },
+
+  start() {
+    this.data = Storage.load();
+    Quests.init();
+    this.initBackup();
+
+    // Back buttons
+    document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => this.go(b.dataset.go)));
+    // Tapping the dark area around a sheet closes it
+    document.querySelectorAll(".sheet-wrap").forEach((w) =>
+      w.addEventListener("click", (e) => e.target === w && w.classList.add("hidden")));
+
+    // When I come back to the app (e.g. after the 4 PM reset), refresh the screen.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState !== "visible" || !document.body.classList.contains("ready")) return;
+      const onQuests = !document.getElementById("view-quests").classList.contains("hidden");
+      onQuests ? Quests.render() : this.renderHome();
+    });
+
+    this.boot();
+
+    // Offline support (only works when served from a web address, not a local file)
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("service-worker.js");
+    }
+  },
+};
+
+App.start();
