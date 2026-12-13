@@ -229,6 +229,7 @@ const Gym = {
   render(animate = false) {
     const view = document.getElementById("view-gym");
     view.innerHTML = this.g.current ? this.workoutHtml() : this.hubHtml();
+    Coach.mount("gym", document.getElementById("coach-gym"));
     if (animate) view.querySelectorAll(".panel").forEach((p, i) => { p.classList.add("anim"); p.style.setProperty("--i", i); });
   },
 
@@ -283,6 +284,7 @@ const Gym = {
         <span class="spacer"></span>
       </header>
       <section class="panel gym-today">${today}</section>
+      <div class="coach-box" id="coach-gym"></div>
       <h3 class="section-title">Routines</h3>
       <section class="routines">${routines}</section>
       <h3 class="section-title">Personal bests</h3>
@@ -321,6 +323,7 @@ const Gym = {
         <div class="top-mid"><div class="label">${esc(cur.name)}</div><div class="date">Started ${started} · ${done} sets</div></div>
         <span class="spacer"></span>
       </header>
+      <div class="coach-box" id="coach-gym"></div>
       ${exercises}
       <button class="btn ghost wide" data-act="add-ex">+ Add exercise</button>
       <button class="btn big wide" data-act="finish">Finish workout</button>

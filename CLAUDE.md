@@ -7,7 +7,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
 - Hosting: **GitHub Pages** from the `danielsieng/AI-os-system` repository (branch `main`, root folder). Address: https://danielsieng.github.io/AI-os-system/
 - **Version 2 (Gym) is built** (Dec 2026).
-- Next: the AI Coach.
+- **AI Coach is built** (Dec 2026) inside Daily Quests and Gym. It stays hidden until the coach server is set up (see `server/SETUP.md`).
+- Next: ideas from the module list (Mate, Supplements, ...).
 
 ## How to try it
 
@@ -76,7 +77,7 @@ Each module is one tile on the home screen.
 | 1 | **Daily Quests** | Solo Leveling style daily tasks that give XP | **Version 1** |
 | 2 | **Gym** | Log workouts, sets, reps, weights | **Version 2** |
 | 3 | Mate | Room cleaning tasks and checklists | Later |
-| 4 | **AI Coach** (motivation coach) | AI chat coach that reads my quest progress | **After Gym** (see below) |
+| 4 | **AI Coach** (motivation coach) | AI chat coach inside Daily Quests and Gym | **Built** (see below) |
 | 5 | Supplements | Track what I take and when | Later |
 | 6 | Finance | Money tracking | Later |
 | 7 | News | News briefing | Later |
@@ -130,15 +131,22 @@ Planned with me in Dec 2026. I train **5 to 6 days a week** on a **push / pull /
 - **Daily quest link:** a "Go to the gym (or rest day)" daily quest (Body, 15 XP) ticks itself when I finish a workout. On rest days I tap "Log rest day" so my streak doesn't break.
 - A workout in progress is saved, so closing the app mid-workout doesn't lose it.
 
-## Later: AI Coach (planned after Gym)
+## AI Coach (built Dec 2026)
 
-The motivation coach becomes an **AI coach** I can chat with. Agreed with me in Dec 2026; plan only, no code yet.
+The AI coach lives **inside Daily Quests and Gym** as a "Coach" card, not as its own tile. Built Dec 2026 after I asked to add the agent to those two modules.
+
+- **Daily Quests:** quick "Check in on my night" and "Suggest a new quest". Suggested quests have a one-tap "+ add" button.
+- **Gym:** "Plan targets for my next workout" (target weight × reps per exercise, with a "Use these targets" button that fills them into the workout) and "Feedback on my last workout". Works during a workout too.
+- **Server:** `server/coach-worker.js` runs on **Cloudflare Workers** (free plan). It holds the API key and a passcode; only my app's address may call it. Setup steps for me: `server/SETUP.md`.
+- **In the app:** Settings & backup (bottom of the home screen) has the coach server address and passcode. Empty = coach hidden.
+- **Chat history:** kept in memory only, cleared when the app closes. The coach always gets a fresh summary of my progress instead.
+- Personality (default, change in the worker's `SYSTEM` text): direct, hype but honest, short replies.
 
 - **What it does:** chats with me, knows my quests, streak, level and (later) gym progress, and gives encouragement, reminders and honest feedback. It should fit my night schedule (my "morning" is around 5 PM).
 - **AI model:** Claude **Haiku 5.5** (`claude-haiku-5-5`), the cheapest Claude model. It's plenty for a daily coach. Rough cost: **under $1 a month** at about 30 chats a day, paid as prepaid API credits (the key itself is free).
 - **Keeping the key safe:** the API key must **never** be inside the app's files, because anyone could read it there. Instead, a **small server** (a single short function online) holds the key. The app sends my message plus a short summary of my progress to that server, the server asks Claude, and the answer comes back.
 - **What gets sent:** only what the coach needs (quest names, done or not, streak, level). Keep it short to keep costs low.
-- **Still to decide with me before building:** where the small server runs, the coach's personality and tone, whether chat history is saved on the device, and a monthly spending limit on the API account.
+- **Spending limit:** set a monthly limit in the Claude Console so costs can never surprise me.
 
 ## How it's built (tech)
 
@@ -165,6 +173,10 @@ ai-os/
   modules/
     quests.js        Daily Quests module
     gym.js           Gym module (Version 2)
+    coach.js         AI Coach card used inside Quests and Gym
+  server/
+    coach-worker.js  the coach's small server (runs on Cloudflare, not in the app)
+    SETUP.md         how to set up the coach server
   manifest.json      tells iPhone the app's name, icon and colors
   service-worker.js  makes the app work offline
   icons/             app icons for the home screen

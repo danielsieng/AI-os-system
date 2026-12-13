@@ -180,7 +180,10 @@ const App = {
   // ---------- Backup ----------
 
   initBackup() {
-    document.getElementById("btn-backup").onclick = () => this.openSheet("backup");
+    document.getElementById("btn-backup").onclick = () => {
+      Coach.initSettings(); // show the current coach settings
+      this.openSheet("backup");
+    };
     document.getElementById("b-close").onclick = () => this.closeSheet("backup");
     document.getElementById("b-export").onclick = () => Storage.exportFile(this.data);
     document.getElementById("b-import").onchange = async (e) => {
@@ -204,6 +207,7 @@ const App = {
     Quests.init();
     Gym.init();
     this.initBackup();
+    Coach.initSettings();
 
     // Back buttons
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => this.go(b.dataset.go)));

@@ -60,6 +60,8 @@ const Storage = {
     if (!data.version) data.version = 1;
     if (!data.quests) data.quests = [];
     if (!data.log) data.log = {};
+    // AI Coach connection (empty = coach hidden). Set in Settings & backup.
+    if (!data.coach) data.coach = { url: "", passcode: "" };
 
     // Version 1 -> 2: add the Gym module and its daily quest. Nothing old is removed.
     if (data.version < 2) {

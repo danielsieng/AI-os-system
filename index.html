@@ -60,7 +60,7 @@
     <section class="tiles" id="tiles"></section>
 
     <footer class="foot">
-      <button class="link-btn" id="btn-backup">Backup &amp; restore</button>
+      <button class="link-btn" id="btn-backup">Settings &amp; backup</button>
     </footer>
   </main>
 
@@ -82,6 +82,8 @@
         <div class="dim small" id="q-hint"></div>
       </div>
     </section>
+
+    <div class="coach-box" id="coach-quests"></div>
 
     <ul class="quests" id="quest-list"></ul>
     <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
@@ -142,7 +144,17 @@
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
-      <div class="label">Backup &amp; restore</div>
+      <div class="label">AI Coach</div>
+      <p class="small dim">Paste your coach server address and passcode to turn on the coach in Daily Quests and Gym. Leave empty to keep it off.</p>
+      <label class="small dim">Server address
+        <input id="c-url" type="url" placeholder="https://….workers.dev" autocomplete="off">
+      </label>
+      <label class="small dim">Passcode
+        <input id="c-pass" type="password" autocomplete="off">
+      </label>
+      <button class="btn" id="c-save">Save coach settings</button>
+
+      <div class="label sheet-gap">Backup &amp; restore</div>
       <p class="small dim">Your progress is saved only on this device. Save a backup file now and then so you never lose it.</p>
       <div class="sheet-actions col">
         <button class="btn" id="b-export">Save backup file</button>
@@ -163,6 +175,7 @@
   <script src="storage.js"></script>
   <script src="modules/quests.js"></script>
   <script src="modules/gym.js"></script>
+  <script src="modules/coach.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

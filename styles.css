@@ -250,10 +250,43 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 .sheet textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--glow); }
 
+/* ---------- AI Coach card ---------- */
+
+.coach { padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px; border-color: rgba(255, 181, 71, 0.3); }
+.coach-head { display: flex; align-items: center; gap: 10px; }
+.coach-head .label { color: var(--xp); }
+.coach-orb { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff3, var(--xp) 45%, transparent 75%); box-shadow: 0 0 12px var(--xp); animation: pulse 2.4s ease-in-out infinite; }
+.coach-clear { margin-left: auto; padding: 4px 0; font-size: 12px; }
+.coach-log { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.msg { padding: 10px 12px; border-radius: 14px; font-size: 15px; line-height: 1.4; max-width: 88%; white-space: pre-wrap; -webkit-user-select: text; user-select: text; animation: rise 0.25s ease-out; }
+.msg.user { align-self: flex-end; background: var(--accent-soft); border: 1px solid rgba(60, 242, 200, 0.3); }
+.msg.assistant { align-self: flex-start; background: rgba(7, 10, 18, 0.7); border: 1px solid var(--line); }
+.msg.error { color: var(--danger); }
+.msg-extra { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; white-space: normal; }
+.typing { display: flex; gap: 4px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--xp); animation: pulse 1s ease-in-out infinite; }
+.typing i:nth-child(2) { animation-delay: 0.2s; }
+.typing i:nth-child(3) { animation-delay: 0.4s; }
+.coach-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 181, 71, 0.4); color: var(--xp); font-size: 14px; text-align: left; }
+.chip:disabled { opacity: 0.4; }
+.chip .mono { font-size: 12px; opacity: 0.8; }
+.targets div { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 3px 0; }
+.targets b { color: var(--xp); font-weight: 500; white-space: nowrap; }
+.coach-form { display: flex; gap: 8px; }
+.coach-form input {
+  flex: 1; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; color: var(--text); background: rgba(7, 10, 18, 0.8);
+  border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; -webkit-user-select: text; user-select: text;
+}
+.coach-form input:focus { outline: none; border-color: var(--xp); }
+.coach-form .btn { background: var(--xp); color: #1a1004; }
+.btn:disabled { opacity: 0.5; }
+.sheet-gap { margin-top: 10px; }
+
 /* ---------- Sheets (pop-ups) ---------- */
 
 .sheet-wrap { position: fixed; inset: 0; z-index: 30; background: rgba(3, 5, 10, 0.7); display: flex; align-items: flex-end; justify-content: center; animation: fade 0.2s; }
-.sheet { width: 100%; max-width: 520px; margin: 12px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #0e1424; border-color: rgba(60, 242, 200, 0.3); animation: rise 0.25s ease-out; }
+.sheet { max-height: calc(100dvh - 40px); overflow-y: auto; width: 100%; max-width: 520px; margin: 12px; margin-bottom: calc(12px + env(safe-area-inset-bottom)); padding: 20px; display: flex; flex-direction: column; gap: 14px; background: #0e1424; border-color: rgba(60, 242, 200, 0.3); animation: rise 0.25s ease-out; }
 .sheet label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--dim); }
 .sheet input, .sheet select {
   font: inherit; font-size: 16px; /* 16px stops iPhone from zooming in */

@@ -113,6 +113,7 @@ const Quests = {
         ? "Cleared. Bonus earned."
         : `Clear all for +${this.BONUS_XP} bonus XP`;
     document.getElementById("reset-label").textContent = `Resets in ${Day.timeLeft()}`;
+    Coach.mount("quests", document.getElementById("coach-quests"));
   },
 
   // ---------- Add / edit sheet ----------
