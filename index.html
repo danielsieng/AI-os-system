@@ -87,6 +87,32 @@
     <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
   </main>
 
+  <!-- GYM (drawn by modules/gym.js) -->
+  <main id="view-gym" class="view hidden"></main>
+
+  <!-- Rest timer bar, shown during a workout after ticking a set -->
+  <div class="rest panel hidden" id="rest">
+    <div class="rest-fill" id="rest-fill"></div>
+    <span class="label">Rest</span>
+    <b class="mono rest-time" id="rest-time">1:30</b>
+    <button class="rest-btn" id="rest-minus">−15</button>
+    <button class="rest-btn" id="rest-plus">+15</button>
+    <button class="rest-btn" id="rest-skip">Skip</button>
+  </div>
+
+  <!-- Pop-up sheet for editing a routine or adding an exercise -->
+  <div class="sheet-wrap hidden" id="gym-sheet">
+    <form class="sheet panel" id="gym-form">
+      <div class="label" id="gs-title">Edit</div>
+      <textarea id="gs-text" rows="7"></textarea>
+      <div class="small dim" id="gs-hint"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" id="gs-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Pop-up sheet for adding/editing a quest -->
   <div class="sheet-wrap hidden" id="sheet">
     <form class="sheet panel" id="quest-form">
@@ -136,6 +162,7 @@
   <script src="day.js"></script>
   <script src="storage.js"></script>
   <script src="modules/quests.js"></script>
+  <script src="modules/gym.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

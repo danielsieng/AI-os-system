@@ -48,6 +48,15 @@ const Quests = {
     }
   },
 
+  // Tick a quest automatically, e.g. the gym quest when a workout is finished.
+  // Returns true if this completed the whole day (bonus earned).
+  autoComplete(kind) {
+    const quest = App.data.quests.find((q) => q.auto === kind);
+    if (!quest || this.isDone(quest.id)) return false;
+    this.today().done[quest.id] = { xp: quest.xp, stat: quest.stat };
+    return this.checkBonus();
+  },
+
   // Give the bonus when every quest is done; take it back if not.
   // Returns true only at the moment the bonus is first earned.
   checkBonus() {

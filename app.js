@@ -6,7 +6,7 @@
 // then set ready: true here.
 const MODULES = [
   { id: "quests", name: "Daily Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
-  { id: "gym", name: "Gym", ready: false, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
+  { id: "gym", name: "Gym", ready: true, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
   { id: "coach", name: "Coach", ready: false, icon: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" },
   { id: "supps", name: "Supplements", ready: false, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
@@ -39,6 +39,10 @@ const App = {
       for (const d of Object.values(day.done || {})) {
         total.all += d.xp;
         total[d.stat] = (total[d.stat] || 0) + d.xp;
+      }
+      for (const g of day.gym || []) {
+        total.all += g.xp; // gym workouts count toward Body
+        total.body += g.xp;
       }
       total.all += day.bonus || 0;
     }
@@ -84,6 +88,8 @@ const App = {
     window.scrollTo(0, 0);
     if (view === "home") this.renderHome();
     if (view === "quests") Quests.render(true);
+    if (view === "gym") Gym.render(true);
+    if (view !== "gym") Gym.stopRest();
   },
 
   renderHome() {
@@ -115,6 +121,7 @@ const App = {
       t.style.setProperty("--i", i);
       let badge = "Coming soon";
       if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
+      if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
       t.innerHTML = `
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>
         <span class="tile-name">${m.name}</span>
@@ -195,6 +202,7 @@ const App = {
   start() {
     this.data = Storage.load();
     Quests.init();
+    Gym.init();
     this.initBackup();
 
     // Back buttons
@@ -206,8 +214,10 @@ const App = {
     // When I come back to the app (e.g. after the 4 PM reset), refresh the screen.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || !document.body.classList.contains("ready")) return;
-      const onQuests = !document.getElementById("view-quests").classList.contains("hidden");
-      onQuests ? Quests.render() : this.renderHome();
+      const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
+      if (showing("quests")) Quests.render();
+      else if (showing("gym")) Gym.render();
+      else this.renderHome();
     });
 
     this.boot();

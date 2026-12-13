@@ -5,22 +5,37 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 1,
+  VERSION: 2,
 
   // What a brand-new app starts with.
   fresh() {
-    return {
-      version: this.VERSION,
+    return this.upgrade({
+      version: 1,
       quests: [
         { id: "q1", title: "Take a shower after I wake up", stat: "body", xp: 10 },
         { id: "q2", title: "Get to work on time", stat: "mind", xp: 20 },
         { id: "q3", title: "Take my supplements", stat: "body", xp: 10 },
         { id: "q4", title: "Do skincare before bed", stat: "body", xp: 10 },
       ],
-      // One entry per day, e.g. "2026-12-13": { done: { q1: { xp: 10, stat: "body" } }, bonus: 25 }
+      // One entry per day, e.g.
+      // "2026-12-13": { done: { q1: { xp: 10, stat: "body" } }, bonus: 25, gym: [{ id, xp }], rest: true }
       // We remember how much XP each completion gave, so editing a quest's XP
       // later never changes past results.
       log: {},
+    });
+  },
+
+  // Starter gym routines (push / pull / legs). Editable in the app.
+  starterGym() {
+    return {
+      templates: [
+        { id: "push", name: "Push", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Lateral Raise", "Triceps Pushdown"] },
+        { id: "pull", name: "Pull", exercises: ["Lat Pulldown", "Barbell Row", "Seated Cable Row", "Face Pull", "Biceps Curl"] },
+        { id: "legs", name: "Legs", exercises: ["Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Calf Raise"] },
+      ],
+      workouts: [], // finished workouts, oldest first
+      current: null, // the workout in progress, if any
+      restSeconds: 90,
     };
   },
 
@@ -45,6 +60,15 @@ const Storage = {
     if (!data.version) data.version = 1;
     if (!data.quests) data.quests = [];
     if (!data.log) data.log = {};
+
+    // Version 1 -> 2: add the Gym module and its daily quest. Nothing old is removed.
+    if (data.version < 2) {
+      if (!data.gym) data.gym = this.starterGym();
+      if (!data.quests.some((q) => q.auto === "gym")) {
+        data.quests.push({ id: "gym", title: "Go to the gym (or rest day)", stat: "body", xp: 15, auto: "gym" });
+      }
+      data.version = 2;
+    }
     return data;
   },
 

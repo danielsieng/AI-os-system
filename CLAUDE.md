@@ -6,7 +6,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 
 - **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
 - Hosting: **GitHub Pages** from the `danielsieng/AI-os-system` repository (branch `main`, root folder). Address: https://danielsieng.github.io/AI-os-system/
-- Next: Version 2 (Gym), then the AI Coach.
+- **Version 2 (Gym) is built** (Dec 2026).
+- Next: the AI Coach.
 
 ## How to try it
 
@@ -117,10 +118,17 @@ Modules that need outside information (AI Coach, news, stocks) will need interne
 - It works with no internet once it has been opened once.
 
 ## Version 2: Gym
-- Log a workout: exercise, sets, reps, weight.
-- See past workouts and personal bests.
-- Finishing a workout gives XP to the Body stat and can tick off a matching daily quest.
-- Details to plan with me before starting V2.
+
+Planned with me in Dec 2026. I train **5 to 6 days a week** on a **push / pull / legs** split, in **pounds**.
+
+- **Routines:** Push, Pull and Legs templates with starter exercises, which I can edit (one exercise per line).
+- **Next up:** the Gym screen suggests the next routine in the rotation (after Push comes Pull, and so on), with one big Start button. I can also pick another routine.
+- **Logging:** each set is weight (lb) × reps. New sets are pre-filled from my last set or my last workout, so most of the time I just tap ✓. I can add sets and exercises during the workout.
+- **Rest timer:** starts when I tick a set (default 90 seconds), with −15 / +15 / Skip.
+- **Finish:** +30 Body XP per workout, plus +10 for every personal best (heavier than my previous best on that exercise; the first time doing an exercise doesn't count as a PR).
+- **Personal bests and history:** best set per exercise, and a list of recent workouts.
+- **Daily quest link:** a "Go to the gym (or rest day)" daily quest (Body, 15 XP) ticks itself when I finish a workout. On rest days I tap "Log rest day" so my streak doesn't break.
+- A workout in progress is saved, so closing the app mid-workout doesn't lose it.
 
 ## Later: AI Coach (planned after Gym)
 
