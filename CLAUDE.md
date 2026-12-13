@@ -5,7 +5,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 ## Status
 
 - **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
-- Next: put it online so I can install it on my iPhone, then Version 2 (Gym), then the AI Coach.
+- Hosting: **GitHub Pages** from the `danielsieng/AI-os-system` repository (branch `main`, root folder). Address: https://danielsieng.github.io/AI-os-system/
+- Next: Version 2 (Gym), then the AI Coach.
 
 ## How to try it
 
@@ -141,7 +142,7 @@ The motivation coach becomes an **AI coach** I can chat with. Agreed with me in 
   - All saving and loading goes through one file (`storage.js`) so it can be swapped for cloud sync later without touching the rest of the app.
   - Note: if I delete the app from my home screen or clear Safari data, the saved data is lost. Add an **Export / Import backup** button (saves a file I can keep) so I don't lose progress.
   - iPhone and iPad will **not** share data in this version, since each device keeps its own copy.
-- **Hosting**: an iPhone can only install the app from a real web address (https). A free option such as GitHub Pages or Netlify is the likely choice. **Ask me before setting this up.**
+- **Hosting (decided)**: GitHub Pages, free. Every change pushed to `main` goes live in a minute or two. The repository is public so the free plan can host it; it holds only code, never my personal data.
 
 ### Planned file layout
 
@@ -173,4 +174,3 @@ Each module is one file in `modules/`, and adding a module should mean: create i
 ## Open decisions (ask me)
 
 1. My own final theme (I'll design it later; "Nocturne" is a placeholder).
-2. Where to host it so I can install it on my iPhone.
