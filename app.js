@@ -9,7 +9,7 @@ const MODULES = [
   { id: "gym", name: "Gym", ready: true, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
   { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
-  { id: "supps", name: "Supplements", ready: false, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
+  { id: "supps", name: "Supplements", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
   { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
@@ -91,6 +91,7 @@ const App = {
     if (view === "quests") Quests.render(true);
     if (view === "gym") Gym.render(true);
     if (view === "tribe") Tribe.render();
+    if (view === "supps") Supps.render(true);
     if (view !== "gym") Gym.stopRest();
   },
 
@@ -124,6 +125,7 @@ const App = {
       let badge = "Coming soon";
       if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
       if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
+      if (m.id === "supps") badge = `${Supps.takenCount()}/${Supps.items.length} taken`;
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
       t.innerHTML = `
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>
@@ -209,6 +211,7 @@ const App = {
     this.data = Storage.load();
     Quests.init();
     Gym.init();
+    Supps.init();
     this.initBackup();
     Tribe.initSettings();
     Tribe.initScreen();
@@ -225,6 +228,7 @@ const App = {
       const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
       if (showing("quests")) Quests.render();
       else if (showing("gym")) Gym.render();
+      else if (showing("supps")) Supps.render();
       else if (showing("tribe")) Tribe.renderStats();
       else this.renderHome();
     });

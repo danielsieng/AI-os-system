@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 2,
+  VERSION: 3,
 
   // What a brand-new app starts with.
   fresh() {
@@ -36,6 +36,23 @@ const Storage = {
       workouts: [], // finished workouts, oldest first
       current: null, // the workout in progress, if any
       restSeconds: 90,
+    };
+  },
+
+  // My supplements. Times of day: wake, meal, any, bed. "left" = servings
+  // left in the bottle (null = not tracking).
+  starterSupps() {
+    const s = (id, name, slot) => ({ id, name, slot, amount: "", left: null });
+    return {
+      items: [
+        s("creatine", "Creatine", "any"),
+        s("omega3", "Omega-3 fish oil", "meal"),
+        s("d3k2", "Vitamin D3 + K2", "meal"),
+        s("theanine", "L-Theanine", "wake"),
+        s("magnesium", "Magnesium", "bed"),
+        s("ashwagandha", "Ashwagandha", "bed"),
+        s("protein", "Protein powder", "any"),
+      ],
     };
   },
 
@@ -73,6 +90,19 @@ const Storage = {
       }
       data.version = 2;
     }
+
+    // Version 2 -> 3: add the Supplements module and Tuk. My existing
+    // "Take my supplements" quest becomes the one that ticks itself.
+    if (data.version < 3) {
+      if (!data.supps) data.supps = this.starterSupps();
+      if (!data.quests.some((q) => q.auto === "supps")) {
+        const q = data.quests.find((x) => /supplement/i.test(x.title));
+        if (q) q.auto = "supps";
+        else data.quests.push({ id: "supps", title: "Take my supplements", stat: "body", xp: 10, auto: "supps" });
+      }
+      data.version = 3;
+    }
+    if (!data.tribe.names.supps) data.tribe.names.supps = "Tuk";
     return data;
   },
 

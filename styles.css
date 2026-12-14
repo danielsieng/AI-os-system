@@ -284,6 +284,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .btn:disabled { opacity: 0.5; }
 .sheet-gap { margin-top: 10px; }
 
+/* ---------- Supplements ---------- */
+
+#s-list .section-title:first-child { margin-top: 8px; }
+.s-meta { font-family: var(--mono); font-size: 12px; }
+.s-low { color: var(--xp); font-weight: 700; }
+.s-info { font-family: Georgia, serif; font-style: italic; font-weight: 700; color: var(--accent); }
+.supp-info p { margin: 0; line-height: 1.45; }
+.supp-info ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; line-height: 1.4; }
+.si-head { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin-top: 4px; }
+.si-evidence { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; }
+#si-body { display: flex; flex-direction: column; gap: 10px; }
+
 /* ---------- The Tribe ---------- */
 
 .caveman { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--c) 30%, #1a2236), #0b0f1a 75%); border: 2px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); }
@@ -312,6 +324,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .chief-hut { width: 27%; z-index: 55; }
 .quests-hut { width: 24%; z-index: 68; }
 .gym-hut { width: 27%; z-index: 66; }
+.supps-hut { width: 17%; z-index: 48; }
+.mortar { width: 6%; z-index: 56; }
 .tablet { width: 6.5%; z-index: 70; }
 .barbell { width: 9%; z-index: 75; }
 .plot { width: 11%; z-index: 46; opacity: 0.8; }
@@ -340,6 +354,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .villager.walking .l2, .villager.walking .a1 { animation: swing 0.32s ease-in-out infinite alternate-reverse; }
 .villager.working.a-chief .a1 { animation: staff 0.7s ease-in-out infinite alternate; }
 .villager.working.a-quests .a1 { animation: chisel 0.28s ease-in-out infinite alternate; }
+.villager.working.a-supps .a1 { animation: grind 0.3s ease-in-out infinite alternate; }
 .villager.working.a-gym .v-rock { display: block; animation: lift 0.9s ease-in-out infinite alternate; }
 .villager.working.a-gym .arm { transform: rotate(180deg); }
 .villager.talking .v-head { animation: nod 0.5s ease-in-out infinite alternate; }
@@ -356,6 +371,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @keyframes swing { from { transform: rotate(22deg); } to { transform: rotate(-22deg); } }
 @keyframes staff { from { transform: rotate(-10deg); } to { transform: rotate(-45deg); } }
 @keyframes chisel { from { transform: rotate(10deg); } to { transform: rotate(-55deg); } }
+@keyframes grind { from { transform: rotate(25deg); } to { transform: rotate(-15deg); } }
 @keyframes lift { from { transform: translateY(18%); } to { transform: translateY(-22%); } }
 @keyframes nod { to { transform: translateY(1.5px) rotate(3deg); } }
 .member-go { align-self: flex-start; padding: 6px 0 0; color: var(--c); }

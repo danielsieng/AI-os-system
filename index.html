@@ -89,6 +89,31 @@
     <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
   </main>
 
+  <!-- SUPPLEMENTS (drawn by modules/supps.js) -->
+  <main id="view-supps" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Supplements</div>
+        <div class="date" id="s-reset"></div>
+      </div>
+      <button class="back" id="s-add" aria-label="Add supplement">+</button>
+    </header>
+
+    <section class="panel q-summary">
+      <div class="q-count"><b id="s-done">0</b><span>/</span><span id="s-total">0</span></div>
+      <div class="q-meta">
+        <div class="bar"><i id="s-bar"></i></div>
+        <div class="dim small" id="s-hint"></div>
+      </div>
+    </section>
+
+    <div class="coach-box" id="coach-supps"></div>
+
+    <div id="s-list"></div>
+    <p class="dim small center">Tap to tick. Tap i to see what it does. Info is general, not medical advice.</p>
+  </main>
+
   <!-- THE TRIBE (drawn by modules/tribe.js) -->
   <main id="view-tribe" class="view hidden">
     <header class="top">
@@ -153,6 +178,46 @@
     </form>
   </div>
 
+  <!-- Pop-up sheet for adding/editing a supplement -->
+  <div class="sheet-wrap hidden" id="supp-sheet">
+    <form class="sheet panel" id="supp-form">
+      <div class="label" id="ss-title">New supplement</div>
+      <label>Name
+        <input id="ss-name" maxlength="40" required placeholder="e.g. Zinc">
+      </label>
+      <label>When
+        <select id="ss-slot">
+          <option value="wake">When I wake up</option>
+          <option value="meal">With a meal</option>
+          <option value="any">Any time</option>
+          <option value="bed">Before bed</option>
+        </select>
+      </label>
+      <div class="two">
+        <label>Amount (optional)
+          <input id="ss-amount" maxlength="30" placeholder="e.g. 1 scoop">
+        </label>
+        <label>Servings left
+          <input id="ss-left" type="number" min="0" max="9999" inputmode="numeric" placeholder="—">
+        </label>
+      </div>
+      <p class="small dim">Fill in servings left to get a warning when the bottle runs low.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="ss-delete">Delete</button>
+        <button type="button" class="btn ghost" id="ss-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pop-up card: what a supplement does -->
+  <div class="sheet-wrap hidden" id="supp-info">
+    <div class="sheet panel supp-info">
+      <div id="si-body"></div>
+      <button class="btn ghost" id="si-close">Close</button>
+    </div>
+  </div>
+
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
@@ -187,6 +252,7 @@
   <script src="storage.js"></script>
   <script src="modules/quests.js"></script>
   <script src="modules/gym.js"></script>
+  <script src="modules/supps.js"></script>
   <script src="modules/tribe.js"></script>
   <script src="modules/village.js"></script>
   <script src="app.js"></script>

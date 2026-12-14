@@ -11,10 +11,11 @@ const Tribe = {
     chief: { role: "Chief", color: "#ffb547", module: null },
     quests: { role: "Quest keeper", color: "#3cf2c8", module: "quests" },
     gym: { role: "Gym brute", color: "#ff7a59", module: "gym" },
+    supps: { role: "Medicine man", color: "#a6e36b", module: "supps" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -26,6 +27,7 @@ const Tribe = {
     chief: ["Plan my night", "How am I doing this week?"],
     quests: ["Check in on my quests", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
+    supps: ["What's left to take tonight?", "What does each one do?"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -54,7 +56,15 @@ const Tribe = {
     const xp = App.xp();
     if (agent === "quests") return xp.all - xp.gym;
     if (agent === "gym") return xp.gym;
+    if (agent === "supps") return this.suppsXp();
     return xp.all;
+  },
+
+  // XP earned from the supplements quest, over all days.
+  suppsXp() {
+    const q = App.data.quests.find((x) => x.auto === "supps");
+    if (!q) return 0;
+    return Object.values(App.data.log).reduce((sum, day) => sum + ((day.done || {})[q.id]?.xp || 0), 0);
   },
 
   rank(agent) {
@@ -74,6 +84,7 @@ const Tribe = {
       if (App.data.gym.current) return `${App.data.gym.current.name} in progress`;
       return Gym.todayStatus() ? "Trained today. Rest muscles." : `Next: ${Gym.nextTemplate().name} day`;
     }
+    if (agent === "supps") return Supps.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -104,6 +115,10 @@ const Tribe = {
         })),
         personalBests: Object.fromEntries(Object.entries(Gym.bests()).map(([n, b]) => [n, `${b.w}x${b.r}`])),
       },
+      supplements: Supps.items.map((s) => ({
+        id: s.id, name: s.name, when: s.slot, amount: s.amount || undefined,
+        servingsLeft: typeof s.left === "number" ? s.left : undefined, takenToday: Supps.isTaken(s.id),
+      })),
     };
     if (g.current) {
       data.gym.workoutInProgress = {
@@ -185,6 +200,7 @@ const Tribe = {
     const i = use.input || {};
     const q = App.data.quests.find((x) => x.id === i.quest_id);
     const t = App.data.gym.templates.find((x) => x.id === i.routine_id);
+    const sp = Supps.items.find((x) => x.id === i.supp_id);
     switch (use.name) {
       case "complete_quest": return `Ticked "${q ? q.title : "quest"}"`;
       case "uncomplete_quest": return `Un-tick "${q ? q.title : "quest"}"`;
@@ -197,6 +213,12 @@ const Tribe = {
       case "finish_workout": return "Finish the workout";
       case "log_rest_day": return "Log today as a rest day";
       case "edit_routine": return `Change ${t ? t.name : "routine"} to: ${(i.exercises || []).join(", ")}`;
+      case "take_supplement": return `Ticked ${sp ? sp.name : "supplement"}`;
+      case "untake_supplement": return `Un-tick ${sp ? sp.name : "supplement"}`;
+      case "add_supplement": return `Added ${i.name} (${Supps.slotName(i.when)})`;
+      case "edit_supplement": return `Change ${sp ? sp.name : "supplement"}:${i.name ? ` name "${i.name}"` : ""}${i.when ? ` ${Supps.slotName(i.when)}` : ""}${i.amount ? ` ${i.amount}` : ""}`;
+      case "delete_supplement": return `Delete ${sp ? sp.name : "supplement"}`;
+      case "set_stock": return `${sp ? sp.name : "Supplement"}: ${i.servings_left} servings left`;
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -291,10 +313,47 @@ const Tribe = {
       App.save();
       return "Routine changed.";
     },
+    take_supplement({ supp_id }) {
+      if (!Supps.items.some((x) => x.id === supp_id)) throw new Error("No supplement with that id");
+      if (Supps.isTaken(supp_id)) return "Already ticked.";
+      const bonus = Supps.setTaken(supp_id, true);
+      App.save();
+      return `Ticked.${Supps.allTaken() ? " All supplements taken, quest done." : ""}${bonus ? ` All quests cleared, bonus +${Quests.BONUS_XP} XP!` : ""}`;
+    },
+    untake_supplement({ supp_id }) {
+      if (!Supps.isTaken(supp_id)) return "It wasn't ticked.";
+      Supps.setTaken(supp_id, false);
+      App.save();
+      return "Un-ticked.";
+    },
+    add_supplement({ name, when, amount, servings_left }) {
+      if (!String(name || "").trim()) throw new Error("Needs a name");
+      Supps.upsert(null, { name, slot: when, amount: amount || "", left: servings_left ?? null });
+      App.save();
+      return "Added.";
+    },
+    edit_supplement({ supp_id, name, when, amount }) {
+      if (!Supps.items.some((x) => x.id === supp_id)) throw new Error("No supplement with that id");
+      Supps.upsert(supp_id, { name, slot: when, amount });
+      App.save();
+      return "Changed.";
+    },
+    delete_supplement({ supp_id }) {
+      if (!Supps.items.some((x) => x.id === supp_id)) throw new Error("No supplement with that id");
+      Supps.remove(supp_id);
+      App.save();
+      return "Deleted.";
+    },
+    set_stock({ supp_id, servings_left }) {
+      if (!Supps.items.some((x) => x.id === supp_id)) throw new Error("No supplement with that id");
+      Supps.upsert(supp_id, { left: Number(servings_left) });
+      App.save();
+      return "Stock updated.";
+    },
     // The Chief gives an order: the member runs with its own fresh conversation,
     // and its actions show up in the Chief's chat.
     async ask_agent({ agent, task }, show) {
-      if (agent !== "quests" && agent !== "gym") throw new Error("Unknown tribe member");
+      if (!this.AGENTS[agent] || agent === "chief") throw new Error("Unknown tribe member");
       show({ kind: "order", agent, text: task });
       const api = [{ role: "user", content: `Order from Chief ${this.name("chief")}: ${task}` }];
       const report = await this.run(agent, api, show);
@@ -365,6 +424,7 @@ const Tribe = {
     const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
     if (showing("quests")) Quests.render();
     else if (showing("gym")) Gym.render();
+    else if (showing("supps")) Supps.render();
     else if (showing("tribe")) this.renderStats();
     else if (showing("home")) App.renderHome();
   },
@@ -549,5 +609,20 @@ const Tribe = {
       <path d="M22 40c0 6 4 9 10 9s10-3 10-9" fill="#8e5532" opacity="0.5"/>
       <path d="M25 42c3 3 11 3 14 0" stroke="#3a1f10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
       <circle cx="47" cy="38" r="3" fill="var(--c)" opacity="0.35"/></svg>`,
+    // Medicine man: small and quick, messy red hair with a leaf crown,
+    // berry-dye dots on the cheeks, herb pouch strap.
+    supps: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M12 62c2-9 9-13 20-13s18 4 20 13z" fill="#4f6b3a"/>
+      <path d="M20 50l22 12" stroke="#8a6a48" stroke-width="3"/>
+      <path d="M14 54l5 2-3 4zM48 54l-5 2 3 4z" fill="#3d5530"/>
+      <ellipse cx="32" cy="33" rx="13" ry="15" fill="#c48a5e"/>
+      <path d="M17 31c-3-12 4-20 15-20s18 8 15 20c-1-5-3-7-5-8 0 3-2 4-3 4 0-3-2-5-4-6-1 3-3 4-5 4 0-2-1-4-3-4-2 2-4 3-6 3-1 2-3 4-4 7z" fill="#a4472a"/>
+      <path d="M14 22c5-3 9-1 12-6 2 4 6 4 9 0 3 4 7 4 9 0 3 4 6 4 8 6" stroke="var(--c)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M22 16l-3-5 6 2zM42 16l3-5-6 2zM32 12l0-6 3 5z" fill="var(--c)"/>
+      <circle cx="26.5" cy="32" r="2.1" fill="#120c07"/><circle cx="37.5" cy="32" r="2.1" fill="#120c07"/>
+      <circle cx="27.2" cy="31.3" r="0.7" fill="#fff"/><circle cx="38.2" cy="31.3" r="0.7" fill="#fff"/>
+      <circle cx="21" cy="38" r="1.6" fill="#b07ae0"/><circle cx="24" cy="40" r="1.3" fill="#b07ae0"/><circle cx="43" cy="38" r="1.6" fill="#b07ae0"/><circle cx="40" cy="40" r="1.3" fill="#b07ae0"/>
+      <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M27 42c2 3 8 3 10 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
   },
 };

@@ -32,13 +32,16 @@ Acting: you can take actions with your tools. Act when Daniel asks for something
 
 const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
-You lead two tribe members: ${n.quests}, the Quest keeper (daily quests and habits), and ${n.gym}, the Gym brute (workouts).
-You don't touch quests or workouts yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
+You lead three tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), and ${n.supps}, the Medicine man (supplements).
+You don't touch quests, workouts or supplements yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
   quests: (n) => `You are ${n.quests}, the Quest keeper of the Tribe. Sharp, disciplined, carves Daniel's daily quests into the cave wall. Your chief is ${n.chief}.
 You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
   gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
 You run his push / pull / legs training: start the right workout, set target weights (go up about 5 lb when he hit his reps last time, same weight if he struggled), and give honest feedback on his lifts.
 Never mark sets as done for him: he ticks his own sets in the app.`,
+  supps: (n) => `You are ${n.supps}, the Medicine man of the Tribe. Small, quick, cheerful, carries an herb pouch and grinds berries in a stone bowl. Your chief is ${n.chief}.
+You track Daniel's supplements: tick the ones he says he took, tell him what's left for tonight and when (wake = when he wakes around 5 PM, meal = with a meal, bed = before he sleeps in the morning), warn him when a bottle is low, and add or change supplements when he asks.
+You can explain in simple words what a supplement is and its general benefits. You never give doses, never say what to start or stop, and never judge side effects or mixing with medicines: for those, tell him to ask a doctor or pharmacist.`,
 };
 
 // ---------- What each agent can do (the app carries these out on the phone) ----------
@@ -79,14 +82,35 @@ const GYM_TOOLS = [
       routine_id: { type: "string" }, exercises: { type: "array", items: { type: "string" } } }, required: ["routine_id", "exercises"] } },
 ];
 
-const CHIEF_TOOLS = [
-  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts). Write the task clearly, with any details Daniel gave.",
+const SUPP_TOOLS = [
+  { name: "take_supplement", description: "Tick a supplement as taken today. Only when Daniel says he took it.",
+    input_schema: { type: "object", properties: { supp_id: { type: "string", description: "id from supplements" } }, required: ["supp_id"] } },
+  { name: "add_supplement", description: "Add a supplement to his list.",
     input_schema: { type: "object", properties: {
-      agent: { type: "string", enum: ["quests", "gym"] },
+      name: { type: "string", description: "Short name" },
+      when: { type: "string", enum: ["wake", "meal", "any", "bed"] },
+      amount: { type: "string", description: "Only if Daniel said it, e.g. '1 scoop'" },
+      servings_left: { type: "integer", description: "Only if Daniel said it" } }, required: ["name", "when"] } },
+  { name: "set_stock", description: "Set how many servings are left in a bottle, e.g. after Daniel buys a new one.",
+    input_schema: { type: "object", properties: { supp_id: { type: "string" }, servings_left: { type: "integer" } }, required: ["supp_id", "servings_left"] } },
+  { name: "untake_supplement", description: "Un-tick a supplement ticked by mistake. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { supp_id: { type: "string" } }, required: ["supp_id"] } },
+  { name: "edit_supplement", description: "Change a supplement's name, time of day or amount. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {
+      supp_id: { type: "string" }, name: { type: "string" },
+      when: { type: "string", enum: ["wake", "meal", "any", "bed"] }, amount: { type: "string" } }, required: ["supp_id"] } },
+  { name: "delete_supplement", description: "Remove a supplement from his list. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { supp_id: { type: "string" } }, required: ["supp_id"] } },
+];
+
+const CHIEF_TOOLS = [
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements). Write the task clearly, with any details Daniel gave.",
+    input_schema: { type: "object", properties: {
+      agent: { type: "string", enum: ["quests", "gym", "supps"] },
       task: { type: "string" } }, required: ["agent", "task"] } },
 ];
 
-const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS };
+const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS };
 
 // ---------- The server ----------
 
@@ -131,8 +155,9 @@ export default {
       chief: clean(input.names?.chief, "Ugo"),
       quests: clean(input.names?.quests, "Kran"),
       gym: clean(input.names?.gym, "Bonk"),
+      supps: clean(input.names?.supps, "Tuk"),
     };
-    const context = String(input.context || "").slice(0, 8000);
+    const context = String(input.context || "").slice(0, 12000);
 
     // Ask Claude.
     let res;

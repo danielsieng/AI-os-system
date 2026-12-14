@@ -2,7 +2,7 @@
 // Keeps a copy of the app's files on the phone so it opens with no internet.
 // When you change any file, bump VERSION so phones fetch the new files.
 
-const VERSION = "aios-v5";
+const VERSION = "aios-v6";
 const FILES = [
   "./",
   "index.html",
@@ -12,6 +12,7 @@ const FILES = [
   "app.js",
   "modules/quests.js",
   "modules/gym.js",
+  "modules/supps.js",
   "modules/tribe.js",
   "modules/village.js",
   "manifest.json",

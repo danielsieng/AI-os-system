@@ -7,8 +7,9 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
 - Hosting: **GitHub Pages** from the `danielsieng/AI-os-system` repository (branch `main`, root folder). Address: https://danielsieng.github.io/AI-os-system/
 - **Version 2 (Gym) is built** (Dec 2026).
-- **The Tribe (caveman AI agents) is built** (Dec 2026): Chief Ugo, Kran in Daily Quests, Bonk in Gym. Asleep until the server is set up (see `server/SETUP.md`).
-- Next: ideas from the module list (Mate, Supplements, ...).
+- **The Tribe (caveman AI agents) is built** (Dec 2026): Chief Ugo, Kran in Daily Quests, Bonk in Gym, Tuk in Supplements. Asleep until the server is set up (see `server/SETUP.md`).
+- **Supplements is built** (Dec 2026).
+- Next: ideas from the module list (Mate, Finance, ...).
 
 ## How to try it
 
@@ -78,7 +79,7 @@ Each module is one tile on the home screen.
 | 2 | **Gym** | Log workouts, sets, reps, weights | **Version 2** |
 | 3 | Mate | Room cleaning tasks and checklists | Later |
 | 4 | **Tribe** (AI agents) | Caveman agents: Chief + one per module | **Built** (see below) |
-| 5 | Supplements | Track what I take and when | Later |
+| 5 | **Supplements** | Track what I take and when | **Built** (see below) |
 | 6 | Finance | Money tracking | Later |
 | 7 | News | News briefing | Later |
 | 8 | Stock briefing | Market and stock summary | Later |
@@ -131,6 +132,16 @@ Planned with me in Dec 2026. I train **5 to 6 days a week** on a **push / pull /
 - **Daily quest link:** a "Go to the gym (or rest day)" daily quest (Body, 15 XP) ticks itself when I finish a workout. On rest days I tap "Log rest day" so my streak doesn't break.
 - A workout in progress is saved, so closing the app mid-workout doesn't lose it.
 
+## Supplements (built Dec 2026)
+
+My list: creatine (whenever I can), omega-3 fish oil, D3 + K2, magnesium, ashwagandha, L-theanine, protein powder.
+
+- A checklist per day (resets at 4 PM like quests), grouped by time of day: when I wake up, with a meal, any time, before bed. Starter times were picked by Claude; I can change them (✎).
+- Ticking everything ticks my "Take my supplements" daily quest by itself (`auto: "supps"`).
+- Optional amount and "servings left" per supplement. Ticking counts the bottle down; it warns when 7 or fewer are left.
+- An **info card** (i) per supplement: what it is, benefits, good to know, evidence strength, sources (researched Dec 2026, in `Supps.INFO`). General info only, **no doses**, always with a "not medical advice" note.
+- Tribe member: **Tuk**, the Medicine man (lime green, leaf crown). Ticks what I say I took, adds supplements, sets stock; asks first to un-tick, edit or delete.
+
 ## The Tribe: caveman AI agents (built Dec 2026)
 
 My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026). They are real agents: they **act on their own** using tools, and ask me first for risky things.
@@ -140,11 +151,12 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Chief | **Ugo** | Tribe tile on the home screen | Sees everything, plans my night, gives orders to the others (`ask_agent`) |
 | Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests |
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
+| Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
 
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
 - **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
 - Agents never tick gym sets for me, and only tick quests I said I did.
-- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
+- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl; a "SOON" plot waits for the next member), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
 - **Talk style:** friendly caveman, easy to read, short.
 - **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
 - **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
@@ -177,6 +189,7 @@ ai-os/
   modules/
     quests.js        Daily Quests module
     gym.js           Gym module (Version 2)
+    supps.js         Supplements module (and the supplement info cards)
     tribe.js         the Tribe: caveman AI agents, their actions and chats
     village.js       the Tribe's animated village (huts, walking cavemen)
   server/

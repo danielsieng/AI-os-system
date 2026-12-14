@@ -14,6 +14,7 @@ const Village = {
     chief: { home: [50, 60], work: [42, 76] },
     quests: { home: [19, 72], work: [30, 72] },
     gym: { home: [83, 71], work: [71, 75] },
+    supps: { home: [71, 51], work: [64, 57] },
   },
   FIRE: [50, 80],
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
@@ -24,6 +25,7 @@ const Village = {
     chief: ["Tribe strong tonight.", "Fire warm. Good night for work.", "Me watch over all."],
     quests: ["Me carve quests in stone.", "Stone never forget.", "Tick tick. Good."],
     gym: ["Rock heavy. Me lift anyway.", "Muscle grow. Ugh!", "Bonk need protein. Mammoth?"],
+    supps: ["Me mix berries. Good for you.", "Fish oil smell bad. Still good.", "Tuk grind roots. Calm roots."],
   },
 
   v: {}, // the villagers: { el, x, y, timer, hold }
@@ -57,7 +59,9 @@ const Village = {
       ${this.place("hut gym-hut", 83, 66, this.HUTS.gym)}
       ${this.place("prop tablet", 38, 70, this.HUTS.tablet)}
       ${this.place("prop barbell", 62, 75, this.HUTS.barbell)}
-      ${this.place("prop plot", 71, 46, this.HUTS.plot)}
+      ${this.place("hut supps-hut", 72, 48, this.HUTS.supps)}
+      ${this.place("prop mortar", 68, 56, this.HUTS.mortar)}
+      ${this.place("prop plot", 33, 47, this.HUTS.plot)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
       <div class="fire v-fire" style="left:${this.FIRE[0]}%;top:${this.FIRE[1]}%" aria-hidden="true"><i></i><i></i><i></i></div>
       ${Object.keys(Tribe.AGENTS).map((a) => this.villagerHtml(a)).join("")}
@@ -111,6 +115,7 @@ const Village = {
   LOOK: {
     chief: { skin: "#c98a5a", fur: "#7a5a3a", tool: `<path d="M31 14L34 -16" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/><circle cx="34.3" cy="-17" r="3" fill="var(--c)" class="v-glow"/>` },
     quests: { skin: "#b9784c", fur: "#3b4a3f", tool: `<path d="M30.5 13l2 -9" stroke="#d8b98a" stroke-width="2" stroke-linecap="round"/><circle cx="32.6" cy="3.6" r="1.4" fill="var(--c)" class="v-glow"/>` },
+    supps: { skin: "#c48a5e", fur: "#4f6b3a", tool: `<path d="M30.5 13l1.5 -8" stroke="#9a8f86" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="15" r="2.4" fill="#8a6a48"/>` },
     gym: { skin: "#a86a43", fur: "#8a5a3c", tool: `<path d="M30.5 13l3 -11" stroke="#f2ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="33.8" cy="1.5" r="2.6" fill="#f2ead8"/>` },
   },
 
@@ -350,6 +355,24 @@ const Village = {
       <path d="M33 78Q35 42 56 40Q77 42 79 78Z" fill="#120c0a"/>
       <ellipse class="door" cx="56" cy="72" rx="17" ry="8" fill="#ff7a59" opacity="0.5"/>
       <path d="M40 22Q34 10 44 4M72 22Q78 10 68 4" stroke="#f2ead8" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    // Medicine man: a wooden hut with a leafy roof and herbs drying by the door.
+    supps: `<svg viewBox="0 0 100 90" aria-hidden="true">
+      <rect x="18" y="40" width="64" height="48" rx="5" fill="#6b5240"/>
+      <path d="M18 52h64M18 64h64M18 76h64" stroke="#56412f" stroke-width="1.6"/>
+      <path d="M4 48Q50 -6 96 48Q50 30 4 48Z" fill="#5d7f3e"/>
+      <path d="M10 44q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0q5 6 10 0" fill="#4c6a32"/>
+      <path d="M50 4v-6" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M40 88V66Q50 55 60 66V88Z" fill="#14100c"/>
+      <path class="door" d="M43 88V68Q50 60 57 68V88Z" fill="#a6e36b" opacity="0.5"/>
+      <path d="M25 50v8M29 50v6M71 50v8M75 50v6" stroke="#8fbf5a" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="25" cy="59" r="1.6" fill="#b07ae0"/><circle cx="71" cy="59" r="1.6" fill="#b07ae0"/>
+    </svg>`,
+    // Tuk's stone bowl with berries and herbs.
+    mortar: `<svg viewBox="0 0 30 22" aria-hidden="true">
+      <path d="M3 8h24q-1 13-12 13T3 8z" fill="#77716b"/>
+      <ellipse cx="15" cy="8" rx="12" ry="3" fill="#5a544d"/>
+      <circle class="door" cx="12" cy="7.4" r="2" fill="#b07ae0"/><circle class="door" cx="17.5" cy="7" r="1.8" fill="#a6e36b"/>
     </svg>`,
     // Kran's stone tablet where he carves my quests.
     tablet: `<svg viewBox="0 0 30 40" aria-hidden="true">
