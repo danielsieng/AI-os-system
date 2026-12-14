@@ -128,6 +128,9 @@ const Tribe = {
       thisWeek: Game.weekSummary(),
       lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
+      monthlyBoss: (({ name, strikes, need, daysLeft, thisWeek, won }) => ({ boss: name, strikes, strikesNeeded: need, daysLeft, struckThisWeek: thisWeek, won,
+        rule: "One strike per week in which Daniel finishes at least one epic quest step" }))(Game.boss()),
+      nightJournal: { scale: "energy 1 (drained) to 5 (fired up)", nights: Game.journal() },
       stats: Object.fromEntries(Game.stats().map((s) => [s.name, `level ${s.level}`])),
       epicQuests: Ascension.e.quests.map((q) => ({
         id: q.id, title: q.title, phase: q.phase, complete: Boolean(q.done),
@@ -673,7 +676,7 @@ const Tribe = {
     this.briefLoading = true;
     this.redrawHomeExtra();
     const monday = Game.weekDays(key)[0] === key;
-    const ask = "Nightly briefing: Daniel just opened the app. In under 70 words: greet him, say what matters most tonight from his quests, gym, supplements, reading and the weekly hunt, and end with one short push." +
+    const ask = "Nightly briefing: Daniel just opened the app. In under 70 words: greet him, say what matters most tonight from his quests, gym, supplements, reading, the weekly hunt and the monthly boss (if no strike yet this week, push an epic quest step), and end with one short push." +
       (monday ? " It's a new week: start with a 2-sentence recap of last week (lastWeek data)." : "");
     try {
       const res = await this.call("chief", [{ role: "user", content: ask }], true);

@@ -163,10 +163,12 @@ I asked for all of these:
 - **Village grows:** its name follows my level (Camp, Village at 5, Big village at 10, Legend village at 20). Level 5 adds a fence, 10 adds bunting, 20 a bigger fire. My **best-ever streak** unlocks torches (3), a totem pole (7), a mammoth statue (14) and a stone circle (30). Huts get torches as their caveman's rank grows. A label shows the next unlock.
 - **Weekly mammoth hunt:** each week (Monday to Sunday, by my 4 PM day) a named beast appears. All XP I earn that week is damage. HP starts at 600 and grows 100 per win (max 1500). A win gives +100 XP, a celebration and a tusk trophy in the village. Shown on the home screen and at the edge of the village.
 - **RPG stats** on the home screen: Strength (gym XP), Vitality (other Body XP), Focus (Mindset and reading XP). Stat level = 1 + XP / 100.
-- **Cave wall:** 19 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
+- **Cave wall:** 21 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
 - **Ugo's nightly briefing:** the first time I open the app each day (after 4 PM), Ugo writes a short plan for the night on the home screen (one small Claude call a day, no tools). On Mondays it starts with a recap of last week. ✕ hides it for the day.
 - **Extras:** little sounds when ticking things and on celebrations (off switch in Settings & backup), and the whole tribe dances on the Daily Quest Complete screen.
-- Saved data: `data.game` (hunts, badges, sound, briefing), `data.library`, and per day `log[day].read` and `log[day].hunt`.
+- **Night journal** (my idea, Dec 2026): a home card with five big buttons, energy 1 (Drained) to 5 (Fired up), no typing needed, plus an optional short note. +5 Mindset XP once a night. Little bars show the week's energy. Ugo sees the last 14 nights and uses them at the council.
+- **Monthly boss** (my idea, Dec 2026): a horned cave bear each calendar month (by my 4 PM day). Only epic quest steps hurt it: each week of the month where I finish at least one step lands a strike (weekly goals don't count). 3 strikes wins +300 XP (30 shells), a "Falls!" celebration and a horned-skull trophy in the village. Tapping the card opens epic quests.
+- Saved data: `data.game` (hunts, bosses, badges, sound, briefing), per day `log[day].journal` ({energy, note, xp}) and `log[day].boss`, `data.library`, and per day `log[day].read` and `log[day].hunt`.
 
 ## Shell Shop (built Dec 2026, `modules/shop.js`)
 

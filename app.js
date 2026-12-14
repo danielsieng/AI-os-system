@@ -62,6 +62,11 @@ const App = {
       }
       total.all += day.bonus || 0;
       total.all += day.hunt || 0; // weekly hunt rewards
+      total.all += day.boss || 0; // monthly boss rewards
+      if (day.journal) {
+        total.all += day.journal.xp; // night journal counts toward Mindset
+        total.mind += day.journal.xp;
+      }
     }
     return total;
   },
@@ -333,6 +338,7 @@ const App = {
     Supps.init();
     Library.init();
     Shop.init();
+    Game.initJournal();
     Ascension.init();
     this.initBackup();
     Tribe.initSettings();
@@ -342,7 +348,10 @@ const App = {
     document.getElementById("home-extra").addEventListener("click", (e) => {
       const go = e.target.closest("[data-go]");
       const close = e.target.closest("[data-act=brief-close]");
-      if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
+      const energy = e.target.closest("[data-energy]");
+      if (energy) Game.setEnergy(Number(energy.dataset.energy));
+      else if (e.target.closest("[data-act=journal-note]")) Game.openNote();
+      else if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
       else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);
     });

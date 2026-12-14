@@ -119,7 +119,7 @@ const Ascension = {
     App.go("tribe");
     Tribe.select("chief");
     const sunday = this.councilWeek() !== Game.weekDays()[0];
-    Tribe.send("chief", `Hold the weekly tribe council${sunday ? " for next week" : " for this week"}.`);
+    Tribe.send("chief", `Hold the weekly tribe council${sunday ? " for next week" : " for this week"}. Look at my night journal energy too, and set goals that fit how I've been feeling.`);
   },
 
   isCouncilNight() {

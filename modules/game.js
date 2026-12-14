@@ -33,6 +33,7 @@ const Game = {
     for (const g of day.gym || []) xp += g.xp;
     for (const r of day.read || []) xp += r.xp;
     for (const e of day.epic || []) xp += e.xp;
+    if (day.journal) xp += day.journal.xp;
     return xp;
   },
 
@@ -89,6 +90,80 @@ const Game = {
     return { week, name: this.BEASTS[n % this.BEASTS.length], hp, dmg: Math.min(dmg, hp), daysLeft, won: Boolean(won) };
   },
 
+  // ---------- The monthly boss ----------
+  // A big beast each calendar month (by my 4 PM day). It only takes damage from
+  // epic quest steps: any week of the month where I finish at least one step
+  // lands one strike. Three strikes and it falls.
+
+  BOSSES: ["Gorrak the Cave Bear", "Skarnfang", "Hollowjaw", "Mother Frost", "Old Grimhide", "Thornback", "Ashmaw", "Stonebelly", "Nightclaw", "Bramblehorn", "Ruinfang", "Kragmor"],
+  BOSS_STRIKES: 3,
+  BOSS_XP: 300, // that's 30 shells
+
+  boss(key = Day.key()) {
+    const month = key.slice(0, 7); // "2026-12"
+    const won = this.g.bosses.find((b) => b.month === month);
+    // Weeks this month in which I finished an epic quest step (weekly goals don't count).
+    const weeks = new Set();
+    for (const [k, day] of Object.entries(App.data.log)) {
+      if (k.slice(0, 7) !== month) continue;
+      if ((day.epic || []).some((e) => !String(e.ref).startsWith("goal:"))) weeks.add(this.weekDays(k)[0]);
+    }
+    const d = this.toDate(key);
+    const daysLeft = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+    const thisWeek = weeks.has(this.weekDays(key)[0]);
+    return {
+      month, name: this.BOSSES[d.getMonth()], strikes: Math.min(weeks.size, this.BOSS_STRIKES),
+      need: this.BOSS_STRIKES, daysLeft, thisWeek, won: Boolean(won),
+    };
+  },
+
+  // ---------- Night journal ----------
+  // One tap at the end of my shift: energy 1 to 5, plus an optional short note.
+
+  JOURNAL_XP: 5,
+  ENERGY: ["", "Drained", "Low", "Okay", "Good", "Fired up"],
+
+  setEnergy(n) {
+    const day = Quests.today();
+    const first = !day.journal;
+    day.journal = { energy: n, note: day.journal?.note || "", xp: this.JOURNAL_XP };
+    App.save();
+    App.renderHome();
+    if (first) { App.toast(`Night logged · +${this.JOURNAL_XP} XP`); this.sound("tick"); }
+  },
+
+  openNote() {
+    const j = Quests.today().journal;
+    document.getElementById("jn-text").value = j?.note || "";
+    App.openSheet("journal-sheet");
+    document.getElementById("jn-text").focus();
+  },
+
+  initJournal() {
+    document.getElementById("journal-form").onsubmit = (e) => {
+      e.preventDefault();
+      const day = Quests.today();
+      const note = document.getElementById("jn-text").value.trim().slice(0, 200);
+      if (!day.journal) day.journal = { energy: 3, note: "", xp: this.JOURNAL_XP };
+      day.journal.note = note;
+      App.closeSheet("journal-sheet");
+      App.save();
+      App.renderHome();
+    };
+    document.getElementById("jn-cancel").onclick = () => App.closeSheet("journal-sheet");
+  },
+
+  // The last few nights, for the tribe (Ugo uses it at the council).
+  journal(days = 14) {
+    const out = [];
+    let k = Day.key();
+    for (let i = 0; i < days; i++, k = Day.previous(k)) {
+      const j = App.data.log[k]?.journal;
+      if (j) out.push({ day: k, energy: j.energy, note: j.note || undefined });
+    }
+    return out;
+  },
+
   // ---------- Badges carved on the cave wall ----------
 
   BADGES: [
@@ -111,6 +186,8 @@ const Game = {
     { id: "treat_yourself", name: "Treat Yourself", desc: "Buy a reward in the Shell Shop", glyph: "shell", test: (s) => s.rewardsBought >= 1 },
     { id: "mammoth_slayer", name: "Mammoth Slayer", desc: "Win a weekly hunt", glyph: "tusk", test: (s) => s.huntsWon >= 1 },
     { id: "great_hunter", name: "Great Hunter", desc: "Win 5 weekly hunts", glyph: "tusk", test: (s) => s.huntsWon >= 5 },
+    { id: "boss_slayer", name: "Boss Slayer", desc: "Defeat a monthly boss", glyph: "crown", test: (s) => s.bossesWon >= 1 },
+    { id: "night_owl", name: "Night Owl", desc: "Log your night in the journal 7 times", glyph: "moon", test: (s) => s.journalNights >= 7 },
   ],
 
   GLYPHS: {
@@ -120,6 +197,8 @@ const Game = {
     leaf: "M5 19C5 10 11 5 20 4c-1 9-6 15-15 15zM5 19l8-8",
     star: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6-4.5-4.1 6-.7z",
     tusk: "M5 4c0 9 5 15 15 16M9 4c0 6 3 10 10 11",
+    crown: "M3 18h18M4 18l-1-10 5 4 4-7 4 7 5-4-1 10",
+    moon: "M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z",
     book: "M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14",
     shell: "M12 21c-5 0-9-3.5-9-8 0-5 4-9 9-9 4 0 7 3 7 6.5 0 3-2.5 5.5-5.5 5.5-2.5 0-4.5-2-4.5-4.3 0-2 1.6-3.7 3.6-3.7 1.6 0 2.9 1.3 2.9 2.9",
   },
@@ -138,6 +217,8 @@ const Game = {
       booksDone: App.data.library.books.filter((b) => b.status === "done").length,
       level: App.level().level,
       huntsWon: this.g.hunts.length,
+      bossesWon: this.g.bosses.length,
+      journalNights: days.filter((d) => d.journal).length,
       epicsDone: App.data.epic.quests.filter((q) => q.done).length,
       rewardsBought: App.data.shop.bought.length,
     };
@@ -158,6 +239,16 @@ const Game = {
       today.hunt = (today.hunt || 0) + this.HUNT_XP;
       changed = true;
       App.celebrate(`${h.name} Down!`, `The tribe wins the hunt · +${this.HUNT_XP} XP · Trophy added to the village`, "🦣");
+    }
+
+    // Monthly boss down?
+    const boss = this.boss();
+    if (!boss.won && boss.strikes >= boss.need) {
+      this.g.bosses.push({ month: boss.month, name: boss.name, day: Day.key() });
+      const today = Quests.today();
+      today.boss = (today.boss || 0) + this.BOSS_XP;
+      changed = true;
+      App.celebrate(`${boss.name} Falls!`, `Monthly boss defeated · +${this.BOSS_XP} XP (${this.BOSS_XP / 10} shells) · Rare trophy added to the village`, "👑");
     }
 
     // New badges? (Kept for good once earned.)
@@ -202,7 +293,54 @@ const Game = {
         <b class="mono">Lv ${s.level}</b>
         <span class="bar thin"><i style="width:${s.into}%;background:var(--c)"></i></span>
       </div>`).join("")}</div>`;
-    return council + hunt + stats;
+    return council + this.journalHtml() + hunt + this.bossHtml() + stats;
+  },
+
+  // Night journal card: five big buttons, no typing needed.
+  journalHtml() {
+    const j = Quests.today().journal;
+    const buttons = [1, 2, 3, 4, 5].map((n) => `
+      <button class="energy${j && j.energy === n ? " on" : ""}" data-energy="${n}" style="--e:${n}" aria-label="Energy ${n}: ${this.ENERGY[n]}">
+        <b class="mono">${n}</b><small>${this.ENERGY[n]}</small>
+      </button>`).join("");
+    // The week so far, as little bars (taller = more energy).
+    const week = this.weekDays().map((k) => {
+      const e = App.data.log[k]?.journal?.energy || 0;
+      const label = "MTWTFSS"[this.weekDays().indexOf(k)];
+      return `<span class="jw${k === Day.key() ? " now" : ""}"><i style="height:${e * 20}%;--e:${e}"></i><small>${label}</small></span>`;
+    }).join("");
+    const note = j?.note
+      ? `<button class="j-note" data-act="journal-note">“${esc(j.note)}” <span class="dim">✎</span></button>`
+      : `<button class="j-note dim" data-act="journal-note">+ Add a note (optional)</button>`;
+    return `
+      <section class="journal panel">
+        <div class="journal-top">
+          <span><span class="label" style="color:#b39dff">Night journal</span>
+          <b>${j ? "Logged · tap to change" : "How's your energy tonight?"}</b></span>
+          <span class="jweek" aria-label="This week's energy">${week}</span>
+        </div>
+        <div class="energies">${buttons}</div>
+        ${note}
+      </section>`;
+  },
+
+  // Monthly boss card: three strike marks instead of an HP bar.
+  bossHtml() {
+    const b = this.boss();
+    const marks = Array.from({ length: b.need }, (_, i) => `<i class="${i < b.strikes ? "hit" : ""}"></i>`).join("");
+    const hint = b.won ? "Defeated! Rare trophy won."
+      : b.thisWeek ? `Strike landed this week · ${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left`
+      : `Finish an epic quest step this week to strike · ${b.daysLeft} day${b.daysLeft === 1 ? "" : "s"} left`;
+    return `
+      <button class="boss panel${b.won ? " won" : ""}" data-go="ascension">
+        <span class="boss-art" aria-hidden="true">${this.BOSS_SVG}</span>
+        <span class="hunt-text">
+          <span class="label" style="color:#ff5a7a">Monthly boss</span>
+          <b>${b.name}</b>
+          <span class="strikes">${marks}<span class="small dim mono">${b.strikes}/${b.need} strikes</span></span>
+          <span class="small dim">${hint}</span>
+        </span>
+      </button>`;
   },
 
   // The cave wall with badges, on the Tribe screen.
@@ -232,6 +370,19 @@ const Game = {
     <path d="M24 46c-12 4-16 14-10 22" stroke="#f2ead8" stroke-width="4.2" fill="none" stroke-linecap="round"/>
     <circle cx="30" cy="33" r="2.2" fill="#120c07"/>
     <path d="M27 29l6-2" stroke="#3a2718" stroke-width="2" stroke-linecap="round"/>
+  </svg>`,
+
+  // A hulking horned cave bear with glowing eyes (original drawing).
+  BOSS_SVG: `<svg viewBox="0 0 100 80" aria-hidden="true">
+    <path d="M30 16c-6-10-14-12-18-8 6 2 9 7 10 13zM70 16c6-10 14-12 18-8-6 2-9 7-10 13z" fill="#d9cfb8"/>
+    <path d="M14 62c-4-20 6-40 22-46 9-4 19-4 28 0 16 6 26 26 22 46-1 6-5 10-11 10H25c-6 0-10-4-11-10z" fill="#2b2230"/>
+    <circle cx="28" cy="20" r="7" fill="#2b2230"/><circle cx="72" cy="20" r="7" fill="#2b2230"/>
+    <path d="M36 52c4 6 24 6 28 0-2 8-8 12-14 12s-12-4-14-12z" fill="#16111a"/>
+    <path d="M40 54l3 7 3-6M60 54l-3 7-3-6" fill="#f2ead8"/>
+    <path d="M33 36l9 4M67 36l-9 4" stroke="#16111a" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="40" cy="42" r="3.2" fill="#ff5a7a"/><circle cx="60" cy="42" r="3.2" fill="#ff5a7a"/>
+    <circle cx="40" cy="42" r="6" fill="#ff5a7a" opacity="0.25"/><circle cx="60" cy="42" r="6" fill="#ff5a7a" opacity="0.25"/>
+    <path d="M24 30c4-4 8-6 12-6M76 30c-4-4-8-6-12-6" stroke="#463a4c" stroke-width="2" fill="none" stroke-linecap="round"/>
   </svg>`,
 
   // ---------- Sounds (tiny tones made in code, no sound files) ----------

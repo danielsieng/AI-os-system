@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 5,
+  VERSION: 6,
 
   // What a brand-new app starts with.
   fresh() {
@@ -134,6 +134,12 @@ const Storage = {
       if (!data.shop) data.shop = this.starterShop();
       if (!data.epic) data.epic = { quests: [], weeks: {} };
       data.version = 5;
+    }
+
+    // Version 5 -> 6: the monthly boss (night journal entries live in each day's log).
+    if (data.version < 6) {
+      if (!data.game.bosses) data.game.bosses = [];
+      data.version = 6;
     }
     return data;
   },

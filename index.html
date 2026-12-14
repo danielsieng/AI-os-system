@@ -367,6 +367,20 @@
     </form>
   </div>
 
+  <!-- Night journal: optional note for tonight -->
+  <div class="sheet-wrap hidden" id="journal-sheet">
+    <form class="sheet panel" id="journal-form">
+      <div class="label" style="color:#b39dff">Night journal</div>
+      <label>A short note about tonight (optional)
+        <input id="jn-text" type="text" maxlength="200" placeholder="e.g. Slept 5 hours, long shift">
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" id="jn-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Library: notes for a book -->
   <div class="sheet-wrap hidden" id="notes-sheet">
     <form class="sheet panel" id="notes-form">

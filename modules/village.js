@@ -122,6 +122,9 @@ const Village = {
     // Hunt trophies on a rack, and this week's beast at the edge of the woods.
     const won = Game.g.hunts.length;
     if (won) html += `<div class="prop trophies" style="left:22%;top:90%;width:${3 + Math.min(won, 5) * 2.4}%">${this.trophySvg(Math.min(won, 5))}</div>`;
+    // Monthly boss trophies: a horned skull on a pole for each boss beaten.
+    const bosses = Game.g.bosses.length;
+    if (bosses) html += `<div class="prop trophies" style="left:80%;top:93%;width:${3 + Math.min(bosses, 4) * 2.6}%">${this.bossTrophySvg(Math.min(bosses, 4))}</div>`;
     const h = Game.hunt();
     if (!h.won) {
       html += `<div class="prop beast" style="left:9%;top:48%">${Game.BEAST_SVG}
@@ -132,6 +135,17 @@ const Village = {
     const next = this.UNLOCKS.find(([n]) => best < n);
     html += `<div class="v-tier"><span class="v-tier-main"><b>${this.tier()}</b> · Lv ${lv}</span>${next ? `<span>Next: ${next[1]} at ${next[0]}-day streak</span>` : ""}</div>`;
     return html;
+  },
+
+  bossTrophySvg(n) {
+    const poles = Array.from({ length: n }, (_, i) => {
+      const x = 8 + i * 12;
+      return `<path d="M${x} 30V14" stroke="#6b4a2c" stroke-width="2.4"/>
+        <path d="M${x - 5} 8c-2-4-1-6 1-6M${x + 5} 8c2-4 1-6-1-6" stroke="#f2ead8" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="${x}" cy="10" rx="5" ry="4.5" fill="#e8e0cc"/>
+        <circle cx="${x - 2}" cy="10" r="1.1" fill="#ff5a7a"/><circle cx="${x + 2}" cy="10" r="1.1" fill="#ff5a7a"/>`;
+    }).join("");
+    return `<svg viewBox="0 0 ${4 + n * 12} 32" aria-hidden="true">${poles}</svg>`;
   },
 
   trophySvg(n) {
