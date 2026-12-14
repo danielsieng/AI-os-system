@@ -395,4 +395,16 @@ const App = {
   },
 };
 
-App.start();
+// If starting fails (for example, half the files are from an older version),
+// don't leave a frozen screen: offer a clean reload that fetches every file fresh.
+try {
+  App.start();
+} catch (err) {
+  console.error(err);
+  const boot = document.getElementById("boot-sub");
+  if (boot) boot.textContent = "Update needed · tap to reload";
+  document.body.onclick = async () => {
+    if (window.caches) for (const k of await caches.keys()) await caches.delete(k);
+    location.reload();
+  };
+}

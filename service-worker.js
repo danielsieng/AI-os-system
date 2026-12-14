@@ -2,7 +2,7 @@
 // Keeps a copy of the app's files on the phone so it opens with no internet.
 // When you change any file, bump VERSION so phones fetch the new files.
 
-const VERSION = "aios-v10";
+const VERSION = "aios-v11";
 const FILES = [
   "./",
   "index.html",
@@ -43,7 +43,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   e.respondWith(
-    fetch(e.request)
+    // "no-cache" asks the server every time, so the phone never mixes old and new files.
+    fetch(e.request, { cache: "no-cache" })
       .then((res) => {
         const copy = res.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copy));
