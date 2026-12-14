@@ -32,6 +32,7 @@ const Game = {
     for (const d of Object.values(day.done || {})) xp += d.xp;
     for (const g of day.gym || []) xp += g.xp;
     for (const r of day.read || []) xp += r.xp;
+    for (const e of day.epic || []) xp += e.xp;
     return xp;
   },
 
@@ -106,6 +107,8 @@ const Game = {
     { id: "lore_keeper", name: "Lore Keeper", desc: "Finish 5 books", glyph: "book", test: (s) => s.booksDone >= 5 },
     { id: "rising", name: "Rising", desc: "Reach level 5", glyph: "star", test: (s) => s.level >= 5 },
     { id: "elder", name: "Elder", desc: "Reach level 10", glyph: "star", test: (s) => s.level >= 10 },
+    { id: "epic_hero", name: "Epic Hero", desc: "Finish an epic quest", glyph: "star", test: (s) => s.epicsDone >= 1 },
+    { id: "treat_yourself", name: "Treat Yourself", desc: "Buy a reward in the Shell Shop", glyph: "shell", test: (s) => s.rewardsBought >= 1 },
     { id: "mammoth_slayer", name: "Mammoth Slayer", desc: "Win a weekly hunt", glyph: "tusk", test: (s) => s.huntsWon >= 1 },
     { id: "great_hunter", name: "Great Hunter", desc: "Win 5 weekly hunts", glyph: "tusk", test: (s) => s.huntsWon >= 5 },
   ],
@@ -118,6 +121,7 @@ const Game = {
     star: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5l-5.3 2.9 1.2-6-4.5-4.1 6-.7z",
     tusk: "M5 4c0 9 5 15 15 16M9 4c0 6 3 10 10 11",
     book: "M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14",
+    shell: "M12 21c-5 0-9-3.5-9-8 0-5 4-9 9-9 4 0 7 3 7 6.5 0 3-2.5 5.5-5.5 5.5-2.5 0-4.5-2-4.5-4.3 0-2 1.6-3.7 3.6-3.7 1.6 0 2.9 1.3 2.9 2.9",
   },
 
   // The numbers the badges are tested on.
@@ -134,6 +138,8 @@ const Game = {
       booksDone: App.data.library.books.filter((b) => b.status === "done").length,
       level: App.level().level,
       huntsWon: this.g.hunts.length,
+      epicsDone: App.data.epic.quests.filter((q) => q.done).length,
+      rewardsBought: App.data.shop.bought.length,
     };
   },
 
@@ -172,6 +178,12 @@ const Game = {
 
   // Hunt card + stats, shown on the home screen under the Ascension banner.
   homeHtml() {
+    const council = Ascension.isCouncilNight() && Tribe.enabled() ? `
+      <button class="council panel" data-act="council">
+        <span class="council-fire" aria-hidden="true"><i></i><i></i></span>
+        <span><span class="label" style="color:#ffb547">Sunday</span><b>Tribe council tonight</b>
+        <span class="small dim">${esc(Tribe.name("chief"))} reviews your week and sets 3 goals for the next one. Tap to start.</span></span>
+      </button>` : "";
     const h = this.hunt();
     const pct = (h.dmg / h.hp) * 100;
     const hunt = `
@@ -190,7 +202,7 @@ const Game = {
         <b class="mono">Lv ${s.level}</b>
         <span class="bar thin"><i style="width:${s.into}%;background:var(--c)"></i></span>
       </div>`).join("")}</div>`;
-    return hunt + stats;
+    return council + hunt + stats;
   },
 
   // The cave wall with badges, on the Tribe screen.

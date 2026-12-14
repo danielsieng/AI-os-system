@@ -10,7 +10,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **The Tribe (caveman AI agents) is built** (Dec 2026): Chief Ugo, Kran in Daily Quests, Bonk in Gym, Tuk in Supplements. Asleep until the server is set up (see `server/SETUP.md`).
 - **Supplements is built** (Dec 2026).
 - **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
-- Next: ideas from the module list (Mate, Finance, ...).
+- **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
+- Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
 
 ## How to try it
 
@@ -161,10 +162,23 @@ I asked for all of these:
 - **Village grows:** its name follows my level (Camp, Village at 5, Big village at 10, Legend village at 20). Level 5 adds a fence, 10 adds bunting, 20 a bigger fire. My **best-ever streak** unlocks torches (3), a totem pole (7), a mammoth statue (14) and a stone circle (30). Huts get torches as their caveman's rank grows. A label shows the next unlock.
 - **Weekly mammoth hunt:** each week (Monday to Sunday, by my 4 PM day) a named beast appears. All XP I earn that week is damage. HP starts at 600 and grows 100 per win (max 1500). A win gives +100 XP, a celebration and a tusk trophy in the village. Shown on the home screen and at the edge of the village.
 - **RPG stats** on the home screen: Strength (gym XP), Vitality (other Body XP), Focus (Mindset and reading XP). Stat level = 1 + XP / 100.
-- **Cave wall:** 17 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
+- **Cave wall:** 19 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
 - **Ugo's nightly briefing:** the first time I open the app each day (after 4 PM), Ugo writes a short plan for the night on the home screen (one small Claude call a day, no tools). On Mondays it starts with a recap of last week. ✕ hides it for the day.
 - **Extras:** little sounds when ticking things and on celebrations (off switch in Settings & backup), and the whole tribe dances on the Daily Quest Complete screen.
 - Saved data: `data.game` (hunts, badges, sound, briefing), `data.library`, and per day `log[day].read` and `log[day].hunt`.
+
+## Shell Shop (built Dec 2026, `modules/shop.js`)
+
+- I earn **1 shell per 10 XP** (worked out from my total XP) and spend them on **real-life rewards I choose** (starter list: gaming hour 30, sleep in 40, cheat meal 60, takeout 80, gym gear 250, new game 400). Add, edit, delete rewards.
+- Buying needs two taps, shows "Reward Unlocked", and is kept in a history. Opened from the shell chip next to the streak on the home screen.
+- Ugo can add rewards; buying through Ugo needs my Allow.
+
+## Epic quests and the weekly council (built Dec 2026, `modules/ascension.js`)
+
+- Tapping the **Ascension banner** opens epic quests: big goals per phase (Body, Mindset, Money, YouTube) with steps. +20 XP per step, +150 XP for finishing one (XP goes to the phase's stat). Un-ticking the same day takes the XP back.
+- **3 weekly goals** (+20 XP each). I can add my own, or hold a **tribe council**: Ugo reviews my week (can ask up to 2 members for reports) and sets 3 measurable goals. On Sunday the council sets next week's goals, and the home screen shows a "Tribe council tonight" card.
+- Ugo's tools for this: set_weekly_goals, tick_weekly_goal, add_epic, tick_epic_step, delete_epic (asks me), add_reward, buy_reward (asks me).
+- Saved data: `data.shop` (rewards, bought), `data.epic` (quests, weeks), and per day `log[day].epic`.
 
 ## The Tribe: caveman AI agents (built Dec 2026)
 
@@ -217,6 +231,8 @@ ai-os/
     supps.js         Supplements module (and the supplement info cards)
     library.js       Library module (books, reading log, notes)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
+    shop.js          the Shell Shop (real-life rewards)
+    ascension.js     epic quests, weekly goals and the tribe council
     tribe.js         the Tribe: caveman AI agents, their actions and chats
     village.js       the Tribe's animated village (huts, walking cavemen)
   server/

@@ -53,6 +53,10 @@ const App = {
         total.all += r.xp; // reading counts toward Mindset
         total.mind += r.xp;
       }
+      for (const e of day.epic || []) {
+        total.all += e.xp; // epic quest steps and weekly goals
+        if (e.stat) total[e.stat] += e.xp;
+      }
       total.all += day.bonus || 0;
       total.all += day.hunt || 0; // weekly hunt rewards
     }
@@ -102,6 +106,8 @@ const App = {
     if (view === "tribe") Tribe.render();
     if (view === "supps") Supps.render(true);
     if (view === "library") Library.render(true);
+    if (view === "shop") Shop.render(true);
+    if (view === "ascension") Ascension.render(true);
     if (view !== "gym") Gym.stopRest();
   },
 
@@ -126,6 +132,7 @@ const App = {
         <b class="mono">${p.unlocked ? (xp[p.id] || 0) + " XP" : "Locked"}</b>
       </div>`).join("");
 
+    document.getElementById("shell-chip").innerHTML = `<span class="shell-icon">${Shop.SHELL}</span><b class="mono">${Shop.balance()}</b>`;
     document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Game.homeHtml();
     Tribe.briefing(); // Ugo's nightly briefing (fetched once per day)
 
@@ -247,6 +254,8 @@ const App = {
     Gym.init();
     Supps.init();
     Library.init();
+    Shop.init();
+    Ascension.init();
     this.initBackup();
     Tribe.initSettings();
     Tribe.initScreen();
@@ -255,9 +264,13 @@ const App = {
     document.getElementById("home-extra").addEventListener("click", (e) => {
       const go = e.target.closest("[data-go]");
       const close = e.target.closest("[data-act=brief-close]");
-      if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
+      if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
+      else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);
     });
+
+    document.getElementById("shell-chip").onclick = () => this.go("shop");
+    document.getElementById("ascension").onclick = () => this.go("ascension");
 
     // Back buttons
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => this.go(b.dataset.go)));
@@ -273,6 +286,8 @@ const App = {
       else if (showing("gym")) Gym.render();
       else if (showing("supps")) Supps.render();
       else if (showing("library")) Library.render();
+      else if (showing("shop")) Shop.render();
+      else if (showing("ascension")) Ascension.render();
       else if (showing("tribe")) Tribe.renderStats();
       else this.renderHome();
     });

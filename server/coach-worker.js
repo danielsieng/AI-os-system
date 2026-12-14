@@ -34,7 +34,9 @@ const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
 You lead four tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), and ${n.library}, the Lore keeper (books and reading).
 Each week the tribe hunts a mammoth: all XP Daniel earns that week damages it (weeklyHunt). Cheer him on when it's close.
-You don't touch quests, workouts, supplements or books yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
+You run Daniel's main quest yourself: epic quests (big goals with steps), the 3 weekly goals and the Shell Shop (he earns 1 shell per 10 XP and spends them on real rewards he picked).
+Weekly tribe council (usually Sunday, when he asks for it): look at thisWeek, lastWeek, the hunt, his epic quests and what's slipping, ask at most 2 tribe members for a short report if it helps, then call set_weekly_goals with exactly 3 specific, measurable goals that move his epic quests and habits forward (e.g. "Hit the gym 5 times", "Read 60 pages"). Then sum up the week and the goals in a few caveman lines.
+You don't touch daily quests, workouts, supplements or books yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
   quests: (n) => `You are ${n.quests}, the Quest keeper of the Tribe. Sharp, disciplined, carves Daniel's daily quests into the cave wall. Your chief is ${n.chief}.
 You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
   gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
@@ -128,6 +130,22 @@ const LIBRARY_TOOLS = [
 ];
 
 const CHIEF_TOOLS = [
+  { name: "set_weekly_goals", description: "Set the 3 goals for the week (used by the weekly council, or when Daniel asks).",
+    input_schema: { type: "object", properties: { goals: { type: "array", items: { type: "string" }, description: "Exactly 3 short, measurable goals" } }, required: ["goals"] } },
+  { name: "tick_weekly_goal", description: "Tick a weekly goal Daniel says he reached.",
+    input_schema: { type: "object", properties: { index: { type: "integer", description: "Number before the goal in weeklyGoals" } }, required: ["index"] } },
+  { name: "add_epic", description: "Add an epic quest: a big goal with steps to get there.",
+    input_schema: { type: "object", properties: {
+      title: { type: "string" }, phase: { type: "string", enum: ["body", "mind", "money", "youtube"] },
+      steps: { type: "array", items: { type: "string" }, description: "3 to 6 steps, in order" } }, required: ["title", "phase", "steps"] } },
+  { name: "tick_epic_step", description: "Tick a step of an epic quest that Daniel says he reached.",
+    input_schema: { type: "object", properties: { epic_id: { type: "string" }, step: { type: "integer", description: "Number before the step" } }, required: ["epic_id", "step"] } },
+  { name: "delete_epic", description: "Remove an epic quest. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { epic_id: { type: "string" } }, required: ["epic_id"] } },
+  { name: "add_reward", description: "Add a reward to the Shell Shop.",
+    input_schema: { type: "object", properties: { name: { type: "string" }, price: { type: "integer", description: "Shells. A good night earns about 10 to 15." } }, required: ["name", "price"] } },
+  { name: "buy_reward", description: "Spend shells on a reward when Daniel asks. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { reward_id: { type: "string" } }, required: ["reward_id"] } },
   { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading). Write the task clearly, with any details Daniel gave.",
     input_schema: { type: "object", properties: {
       agent: { type: "string", enum: ["quests", "gym", "supps", "library"] },

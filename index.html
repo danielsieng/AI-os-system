@@ -38,7 +38,10 @@
         <div class="greet" id="greet">Good evening</div>
         <div class="date" id="today-label"></div>
       </div>
-      <div class="streak" id="streak-chip" title="Streak"></div>
+      <div class="chips">
+        <button class="streak shells" id="shell-chip" aria-label="Shell Shop"></button>
+        <div class="streak" id="streak-chip" title="Streak"></div>
+      </div>
     </header>
 
     <!-- Main quest: Ascension -->
@@ -54,6 +57,7 @@
       <div class="bar"><i id="xp-bar"></i></div>
       <div class="asc-xp mono" id="xp-text"></div>
       <div class="phases" id="phases"></div>
+      <div class="asc-open small">Epic quests &amp; weekly goals ›</div>
     </section>
 
     <!-- Ugo's briefing, the weekly hunt and my stats (drawn by app.js + game.js) -->
@@ -115,6 +119,38 @@
 
     <div id="s-list"></div>
     <p class="dim small center">Tap to tick. Tap i to see what it does. Info is general, not medical advice.</p>
+  </main>
+
+  <!-- ASCENSION: epic quests and weekly goals (drawn by modules/ascension.js) -->
+  <main id="view-ascension" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Ascension</div>
+        <div class="date">Epic quests and weekly goals</div>
+      </div>
+      <button class="back" id="asc-add" aria-label="Add epic quest">+</button>
+    </header>
+    <section class="panel asc-week" id="asc-week"></section>
+    <div id="asc-epics"></div>
+    <p class="dim small center">+20 XP per step · +150 XP for finishing an epic quest</p>
+  </main>
+
+  <!-- SHELL SHOP (drawn by modules/shop.js) -->
+  <main id="view-shop" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Shell Shop</div>
+        <div class="date">Real rewards you earned</div>
+      </div>
+      <button class="back" id="shop-add" aria-label="Add reward">+</button>
+    </header>
+    <section class="panel shop-balance" id="shop-balance"></section>
+    <div class="section-title">Rewards</div>
+    <div class="shop-list" id="shop-list"></div>
+    <div class="section-title">Bought</div>
+    <section class="panel shop-history" id="shop-history"></section>
   </main>
 
   <!-- LIBRARY (drawn by modules/library.js) -->
@@ -238,6 +274,53 @@
     </div>
   </div>
 
+  <!-- Ascension: add/edit an epic quest -->
+  <div class="sheet-wrap hidden" id="epic-sheet">
+    <form class="sheet panel" id="epic-form">
+      <div class="label" id="ep-title">New epic quest</div>
+      <label>Big goal
+        <input id="ep-name" maxlength="70" required placeholder="e.g. Bench press 225 lb">
+      </label>
+      <label>Phase
+        <select id="ep-phase">
+          <option value="body">Body</option>
+          <option value="mind">Mindset</option>
+          <option value="money">Money</option>
+          <option value="youtube">YouTube</option>
+        </select>
+      </label>
+      <label>Steps to get there (one per line)
+        <textarea id="ep-steps" rows="5" placeholder="Bench 185&#10;Bench 205&#10;Bench 225"></textarea>
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="ep-delete">Delete</button>
+        <button type="button" class="btn ghost" id="ep-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Shell Shop: add/edit a reward -->
+  <div class="sheet-wrap hidden" id="reward-sheet">
+    <form class="sheet panel" id="reward-form">
+      <div class="label" id="rw-title">New reward</div>
+      <div class="two">
+        <label>Reward
+          <input id="rw-name" maxlength="50" required placeholder="e.g. Movie night">
+        </label>
+        <label>Shells
+          <input id="rw-price" type="number" min="1" max="10000" inputmode="numeric">
+        </label>
+      </div>
+      <p class="small dim">Tip: a normal good night earns about 10 to 15 shells.</p>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="rw-delete">Delete</button>
+        <button type="button" class="btn ghost" id="rw-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Library: add/edit a book -->
   <div class="sheet-wrap hidden" id="book-sheet">
     <form class="sheet panel" id="book-form">
@@ -337,6 +420,8 @@
   <script src="modules/gym.js"></script>
   <script src="modules/supps.js"></script>
   <script src="modules/library.js"></script>
+  <script src="modules/shop.js"></script>
+  <script src="modules/ascension.js"></script>
   <script src="modules/game.js"></script>
   <script src="modules/tribe.js"></script>
   <script src="modules/village.js"></script>

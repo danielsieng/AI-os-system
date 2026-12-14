@@ -16,7 +16,7 @@ const Tribe = {
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -129,6 +129,14 @@ const Tribe = {
       lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
       stats: Object.fromEntries(Game.stats().map((s) => [s.name, `level ${s.level}`])),
+      epicQuests: Ascension.e.quests.map((q) => ({
+        id: q.id, title: q.title, phase: q.phase, complete: Boolean(q.done),
+        steps: q.milestones.map((m, i) => `${i}: ${m.text}${m.done ? " (done)" : ""}`),
+      })),
+      weeklyGoals: Ascension.goals().map((g, i) => `${i}: ${g.text}${g.done ? " (done)" : ""}`),
+      councilSetsGoalsFor: Ascension.councilWeek() === Game.weekDays()[0] ? "this week" : "next week",
+      shells: Shop.balance(),
+      shopRewards: Shop.s.rewards.map((r) => ({ id: r.id, name: r.name, price: r.price })),
       supplements: Supps.items.map((s) => ({
         id: s.id, name: s.name, when: s.slot, amount: s.amount || undefined,
         servingsLeft: typeof s.left === "number" ? s.left : undefined, takenToday: Supps.isTaken(s.id),
@@ -217,6 +225,8 @@ const Tribe = {
     const t = App.data.gym.templates.find((x) => x.id === i.routine_id);
     const sp = Supps.items.find((x) => x.id === i.supp_id);
     const bk = Library.book(i.book_id);
+    const ep = Ascension.epic(i.epic_id);
+    const rw = Shop.s.rewards.find((x) => x.id === i.reward_id);
     switch (use.name) {
       case "complete_quest": return `Ticked "${q ? q.title : "quest"}"`;
       case "uncomplete_quest": return `Un-tick "${q ? q.title : "quest"}"`;
@@ -241,6 +251,13 @@ const Tribe = {
       case "finish_book": return `Mark "${bk ? bk.title : "book"}" as finished`;
       case "edit_book": return `Change "${bk ? bk.title : "book"}"${i.title ? ` → "${i.title}"` : ""}${i.status ? ` (${Library.STATUS[i.status] || i.status})` : ""}`;
       case "delete_book": return `Delete "${bk ? bk.title : "book"}"`;
+      case "set_weekly_goals": return `Set goals: ${(i.goals || []).join(" · ")}`;
+      case "tick_weekly_goal": return `Ticked goal: ${Ascension.goals()[i.index]?.text || "goal"}`;
+      case "add_epic": return `New epic quest: ${i.title}`;
+      case "tick_epic_step": return `Ticked step: ${ep?.milestones[i.step]?.text || "step"} (${ep ? ep.title : "epic"})`;
+      case "delete_epic": return `Delete epic quest "${ep ? ep.title : "epic"}"`;
+      case "add_reward": return `New reward: ${i.name} (${i.price} shells)`;
+      case "buy_reward": return `Spend ${rw ? rw.price : "?"} shells on "${rw ? rw.name : "reward"}"`;
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -406,6 +423,45 @@ const Tribe = {
       App.save();
       return "Deleted.";
     },
+    set_weekly_goals({ goals }) {
+      const n = Ascension.setGoals(goals);
+      App.save();
+      return `${n} goals set for ${Ascension.councilWeek() === Game.weekDays()[0] ? "this week" : "next week"}.`;
+    },
+    tick_weekly_goal({ index }) {
+      Ascension.setGoal(Number(index), true);
+      App.save();
+      return `Ticked, +${Ascension.GOAL_XP} XP.`;
+    },
+    add_epic({ title, phase, steps }) {
+      if (!String(title || "").trim()) throw new Error("Needs a title");
+      Ascension.upsert(null, { title, phase, milestones: steps || [] });
+      App.save();
+      return "Epic quest added.";
+    },
+    tick_epic_step({ epic_id, step }) {
+      if (!Ascension.epic(epic_id)) throw new Error("No epic quest with that id");
+      const r = Ascension.setMilestone(epic_id, Number(step), true);
+      App.save();
+      return r === "epic" ? `Step done, and the whole epic quest is complete! +${Ascension.EPIC_XP} XP.` : `Step done, +${Ascension.MILESTONE_XP} XP.`;
+    },
+    delete_epic({ epic_id }) {
+      if (!Ascension.epic(epic_id)) throw new Error("No epic quest with that id");
+      Ascension.e.quests = Ascension.e.quests.filter((q) => q.id !== epic_id);
+      App.save();
+      return "Deleted.";
+    },
+    add_reward({ name, price }) {
+      if (!String(name || "").trim()) throw new Error("Needs a name");
+      Shop.upsert(null, { name, price });
+      App.save();
+      return "Reward added to the shop.";
+    },
+    buy_reward({ reward_id }) {
+      const r = Shop.buy(reward_id);
+      App.save();
+      return `Bought "${r.name}". ${Shop.balance()} shells left.`;
+    },
     // The Chief gives an order: the member runs with its own fresh conversation,
     // and its actions show up in the Chief's chat.
     async ask_agent({ agent, task }, show) {
@@ -482,6 +538,8 @@ const Tribe = {
     else if (showing("gym")) Gym.render();
     else if (showing("supps")) Supps.render();
     else if (showing("library")) Library.render();
+    else if (showing("ascension")) Ascension.render();
+    else if (showing("shop")) Shop.render();
     else if (showing("tribe")) this.renderStats();
     else if (showing("home")) App.renderHome();
   },

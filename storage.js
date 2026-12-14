@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 4,
+  VERSION: 5,
 
   // What a brand-new app starts with.
   fresh() {
@@ -53,6 +53,22 @@ const Storage = {
         s("ashwagandha", "Ashwagandha", "bed"),
         s("protein", "Protein powder", "any"),
       ],
+    };
+  },
+
+  // Starter rewards for the Shell Shop (editable). 1 shell = 10 XP.
+  starterShop() {
+    const r = (id, name, price) => ({ id, name, price });
+    return {
+      rewards: [
+        r("r1", "1 hour of gaming, guilt-free", 30),
+        r("r2", "Sleep in, no alarm", 40),
+        r("r3", "Cheat meal", 60),
+        r("r4", "Order takeout", 80),
+        r("r5", "New gym gear", 250),
+        r("r6", "Buy a new game", 400),
+      ],
+      bought: [],
     };
   },
 
@@ -112,6 +128,13 @@ const Storage = {
       data.version = 4;
     }
     if (!data.tribe.names.library) data.tribe.names.library = "Mook";
+
+    // Version 4 -> 5: the Shell Shop and epic quests with weekly goals.
+    if (data.version < 5) {
+      if (!data.shop) data.shop = this.starterShop();
+      if (!data.epic) data.epic = { quests: [], weeks: {} };
+      data.version = 5;
+    }
     return data;
   },
 
