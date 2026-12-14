@@ -229,7 +229,7 @@ const Gym = {
   render(animate = false) {
     const view = document.getElementById("view-gym");
     view.innerHTML = this.g.current ? this.workoutHtml() : this.hubHtml();
-    Coach.mount("gym", document.getElementById("coach-gym"));
+    Tribe.mount("gym", document.getElementById("coach-gym"));
     if (animate) view.querySelectorAll(".panel").forEach((p, i) => { p.classList.add("anim"); p.style.setProperty("--i", i); });
   },
 

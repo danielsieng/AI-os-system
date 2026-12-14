@@ -62,6 +62,8 @@ const Storage = {
     if (!data.log) data.log = {};
     // AI Coach connection (empty = coach hidden). Set in Settings & backup.
     if (!data.coach) data.coach = { url: "", passcode: "" };
+    // The Tribe's agent names (renamable on the Tribe screen).
+    if (!data.tribe) data.tribe = { names: { chief: "Ugo", quests: "Kran", gym: "Bonk" } };
 
     // Version 1 -> 2: add the Gym module and its daily quest. Nothing old is removed.
     if (data.version < 2) {

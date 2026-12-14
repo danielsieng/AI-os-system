@@ -7,7 +7,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Version 1 is built** (Dec 2026): home screen, Ascension banner, Daily Quests with XP, levels, streak, 4 PM reset, backup and offline mode. Tested on iPhone and iPad screen sizes.
 - Hosting: **GitHub Pages** from the `danielsieng/AI-os-system` repository (branch `main`, root folder). Address: https://danielsieng.github.io/AI-os-system/
 - **Version 2 (Gym) is built** (Dec 2026).
-- **AI Coach is built** (Dec 2026) inside Daily Quests and Gym. It stays hidden until the coach server is set up (see `server/SETUP.md`).
+- **The Tribe (caveman AI agents) is built** (Dec 2026): Chief Ugo, Kran in Daily Quests, Bonk in Gym. Asleep until the server is set up (see `server/SETUP.md`).
 - Next: ideas from the module list (Mate, Supplements, ...).
 
 ## How to try it
@@ -77,7 +77,7 @@ Each module is one tile on the home screen.
 | 1 | **Daily Quests** | Solo Leveling style daily tasks that give XP | **Version 1** |
 | 2 | **Gym** | Log workouts, sets, reps, weights | **Version 2** |
 | 3 | Mate | Room cleaning tasks and checklists | Later |
-| 4 | **AI Coach** (motivation coach) | AI chat coach inside Daily Quests and Gym | **Built** (see below) |
+| 4 | **Tribe** (AI agents) | Caveman agents: Chief + one per module | **Built** (see below) |
 | 5 | Supplements | Track what I take and when | Later |
 | 6 | Finance | Money tracking | Later |
 | 7 | News | News briefing | Later |
@@ -85,7 +85,7 @@ Each module is one tile on the home screen.
 
 Modules that aren't built yet show on the home screen as **locked tiles** (dimmed, with "Coming soon"), so I can see the whole plan.
 
-Modules that need outside information (AI Coach, news, stocks) will need internet services and maybe API keys later. **Ask me before adding any of those.**
+Modules that need outside information (the Tribe, news, stocks) will need internet services and maybe API keys later. **Ask me before adding any of those.**
 
 ## Version 1: home screen + Daily Quests
 
@@ -131,22 +131,26 @@ Planned with me in Dec 2026. I train **5 to 6 days a week** on a **push / pull /
 - **Daily quest link:** a "Go to the gym (or rest day)" daily quest (Body, 15 XP) ticks itself when I finish a workout. On rest days I tap "Log rest day" so my streak doesn't break.
 - A workout in progress is saved, so closing the app mid-workout doesn't lose it.
 
-## AI Coach (built Dec 2026)
+## The Tribe: caveman AI agents (built Dec 2026)
 
-The AI coach lives **inside Daily Quests and Gym** as a "Coach" card, not as its own tile. Built Dec 2026 after I asked to add the agent to those two modules.
+My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026). They are real agents: they **act on their own** using tools, and ask me first for risky things.
 
-- **Daily Quests:** quick "Check in on my night" and "Suggest a new quest". Suggested quests have a one-tap "+ add" button.
-- **Gym:** "Plan targets for my next workout" (target weight × reps per exercise, with a "Use these targets" button that fills them into the workout) and "Feedback on my last workout". Works during a workout too.
-- **Server:** `server/coach-worker.js` runs on **Cloudflare Workers** (free plan). It holds the API key and a passcode; only my app's address may call it. Setup steps for me: `server/SETUP.md`.
-- **In the app:** Settings & backup (bottom of the home screen) has the coach server address and passcode. Empty = coach hidden.
-- **Chat history:** kept in memory only, cleared when the app closes. The coach always gets a fresh summary of my progress instead.
-- Personality (default, change in the worker's `SYSTEM` text): direct, hype but honest, short replies.
+| Agent | Name (mine) | Lives in | Does |
+|---|---|---|---|
+| Chief | **Ugo** | Tribe tile on the home screen | Sees everything, plans my night, gives orders to the others (`ask_agent`) |
+| Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests |
+| Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 
-- **What it does:** chats with me, knows my quests, streak, level and (later) gym progress, and gives encouragement, reminders and honest feedback. It should fit my night schedule (my "morning" is around 5 PM).
-- **AI model:** Claude **Haiku 5.5** (`claude-haiku-5-5`), the cheapest Claude model. It's plenty for a daily coach. Rough cost: **under $1 a month** at about 30 chats a day, paid as prepaid API credits (the key itself is free).
-- **Keeping the key safe:** the API key must **never** be inside the app's files, because anyone could read it there. Instead, a **small server** (a single short function online) holds the key. The app sends my message plus a short summary of my progress to that server, the server asks Claude, and the answer comes back.
-- **What gets sent:** only what the coach needs (quest names, done or not, streak, level). Keep it short to keep costs low.
-- **Spending limit:** set a monthly limit in the Claude Console so costs can never surprise me.
+- **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
+- **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
+- Agents never tick gym sets for me, and only tick quests I said I did.
+- **Tribe screen:** campfire with the Chief, a card per agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
+- **Talk style:** friendly caveman, easy to read, short.
+- **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
+- **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
+- **Model:** Claude **Haiku 5.5** (`claude-haiku-5-5`), about $0.50/month at 30 chats a day. Switch to `claude-sonnet-5-5` in the worker's `MODEL` line for smarter agents (about $8/month).
+- **Server setup:** `server/SETUP.md`. After any change to the worker, I re-paste it into Cloudflare. API key and passcode live only in Cloudflare secrets; my monthly spend limit is set in the Claude Console.
+- **Chats** are kept in memory only, cleared when the app closes.
 
 ## How it's built (tech)
 
@@ -173,9 +177,9 @@ ai-os/
   modules/
     quests.js        Daily Quests module
     gym.js           Gym module (Version 2)
-    coach.js         AI Coach card used inside Quests and Gym
+    tribe.js         the Tribe: caveman AI agents, their actions and chats
   server/
-    coach-worker.js  the coach's small server (runs on Cloudflare, not in the app)
+    coach-worker.js  the Tribe's brain (runs on Cloudflare, not in the app)
     SETUP.md         how to set up the coach server
   manifest.json      tells iPhone the app's name, icon and colors
   service-worker.js  makes the app work offline
@@ -184,7 +188,7 @@ ai-os/
 
 Each module is one file in `modules/`, and adding a module should mean: create its file, add its tile. Nothing else.
 
-**Every module gets its own AI Coach card** (my rule, Dec 2026). When building a new module: add a `Coach.mount("<module>", ...)` box to its screen, quick prompts in `Coach.PROMPTS`, the module's data in `Coach.context()`, and what the coach should do there in the worker's `SYSTEM` text (then I re-paste the worker into Cloudflare).
+**Every module gets its own tribe member** (my rule, Dec 2026). When building a new module: suggest caveman names for me to pick, draw its face in `Tribe.FACES`, add it to `Tribe.AGENTS` / `PROMPTS`, add its data to `Tribe.context()`, its actions to `Tribe.TOOLS` (risky ones in `NEEDS_OK`), put a `Tribe.mount("<agent>", ...)` box on its screen, and add its persona + tools in the worker, plus the Chief's `ask_agent` list (then I re-paste the worker into Cloudflare).
 
 ## Rules for writing code here
 

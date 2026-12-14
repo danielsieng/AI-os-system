@@ -1,6 +1,6 @@
-# Turning on the AI Coach
+# Waking up the Tribe (AI agents)
 
-The coach needs two things: a **Claude API key** (pays for the AI) and a **small server** on Cloudflare (keeps the key secret). This takes about 15 minutes, all in a web browser. Costs: Cloudflare is free; Claude Haiku 5.5 is well under $1 a month for normal use.
+The Tribe needs two things: a **Claude API key** (pays for the AI) and a **small server** on Cloudflare (keeps the key secret). This takes about 15 minutes, all in a web browser. Costs: Cloudflare is free; Claude Haiku 5.5 is well under $1 a month for normal use.
 
 ## Part 1: Claude API key
 

@@ -1,69 +1,94 @@
 // server/coach-worker.js
-// The AI Coach's small server. It runs on Cloudflare Workers (not on the phone),
-// so the Claude API key stays secret. Paste this whole file into the Cloudflare
-// Worker editor. It needs two secrets set in Cloudflare (Settings -> Variables):
+// The Tribe's brain. It runs on Cloudflare Workers (not on the phone), so the
+// Claude API key stays secret. Paste this whole file into the Cloudflare Worker
+// editor. It needs two secrets in Cloudflare (Settings -> Variables and Secrets):
 //   ANTHROPIC_API_KEY  your Claude API key
-//   APP_PASSCODE       any password you choose; the app sends it so strangers can't use your credits
+//   APP_PASSCODE       the password the app sends, so strangers can't use your credits
 //
-// The app sends: { mode: "quests" | "gym", context: "...my progress...", messages: [{ role, text }] }
-// The server answers: { reply: "...", quests: [...], targets: [...] }
+// The app sends:  { agent: "chief" | "quests" | "gym", names, context, messages }
+// The server answers with Claude's reply: { content, stop_reason }
+// When Claude wants to act (tick a quest, start a workout...), the reply contains
+// "tool_use" blocks. The APP runs those actions on the phone (asking Daniel first
+// for risky ones) and sends the results back in the next request.
 //
 // It calls the Claude API with plain fetch (no packages), because the
 // Cloudflare editor can't install anything and this app avoids build tools.
 
-const MODEL = "claude-haiku-5-5"; // cheapest Claude model, plenty for a coach
+const MODEL = "claude-haiku-5-5"; // cheapest Claude model. For smarter agents: "claude-sonnet-5-5"
 const ALLOWED_ORIGIN = "https://danielsieng.github.io"; // only my app's address may call this
 
-const SYSTEM = `You are the AI Coach inside "AI OS", Daniel's personal level-up app.
-Daniel is a beginner builder working toward his main quest, "Ascension": body and mindset first, then money and his YouTube channel.
-He works nights. His day runs from about 5 PM to 10 AM, so his "morning" is around 5 PM. Greet him for his evening, never "good morning" at 5 PM.
+// ---------- Who the agents are ----------
 
-Personality: direct, hype but honest. Short sentences. Celebrate real wins, call out skipped quests without being harsh, always end with one clear next step.
-Keep replies under 80 words unless he asks for detail. Plain words, no jargon. Weights are in pounds (lb).
-You give general fitness and habit coaching only. For pain, injuries, medical issues or supplement doses, tell him to check with a doctor.
+const TRIBE = `You are part of "the Tribe", a small team of caveman agents living inside AI OS, Daniel's personal level-up app.
+Daniel is working on his main quest "Ascension": body and mindset first, then money and his YouTube channel.
+He works nights. His day runs from about 5 PM to 10 AM, and the day resets at 4 PM. His "morning" is around 5 PM.
 
-You get his current app data as JSON. Use the real numbers in it. Never invent workouts or progress he didn't log.
+How you talk: like a friendly caveman, but easy to read. Simple words, short sentences, a little caveman flavor ("Fire good. Quest done."). Never broken nonsense. Keep replies under 70 words unless he asks for more. Weights are in pounds (lb).
+You give general habit and fitness coaching only. For pain, injuries, medical questions or supplement doses, tell him to see a doctor.
 
-Fields in your answer:
-- reply: what you say to him.
-- quests: only when he asks for quest ideas (or in "quests" mode when a new habit would clearly help). 1 to 3 short daily quests, each with stat "body" or "mind" and xp between 5 and 30. Otherwise an empty list.
-- targets: only in "gym" mode when he asks for targets or a plan. One entry per exercise in his next or current workout: a weight in lb and reps, based on his history (small steps up, about 5 lb, when he hit his reps last time; same weight if he struggled). Otherwise an empty list.`;
+You get his live app data as JSON. Use the real numbers and ids from it. Never invent progress he didn't log.
 
-// The exact shape Claude must answer in (structured output).
-const ANSWER_SCHEMA = {
-  type: "object",
-  properties: {
-    reply: { type: "string" },
-    quests: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string" },
-          stat: { type: "string", enum: ["body", "mind"] },
-          xp: { type: "integer" },
-        },
-        required: ["title", "stat", "xp"],
-        additionalProperties: false,
-      },
-    },
-    targets: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          exercise: { type: "string" },
-          weight: { type: "number" },
-          reps: { type: "integer" },
-        },
-        required: ["exercise", "weight", "reps"],
-        additionalProperties: false,
-      },
-    },
-  },
-  required: ["reply", "quests", "targets"],
-  additionalProperties: false,
+Acting: you can take actions with your tools. Act when Daniel asks for something your tools can do, or when it clearly helps and is what he'd want. Don't tick off a quest or log anything unless he told you he did it. Some actions need his approval: the app shows him Allow / Deny buttons. If he denies, accept it and don't try again. After acting, say briefly what you did.`;
+
+const PERSONAS = {
+  chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
+You lead two tribe members: ${n.quests}, the Quest keeper (daily quests and habits), and ${n.gym}, the Gym brute (workouts).
+You don't touch quests or workouts yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
+  quests: (n) => `You are ${n.quests}, the Quest keeper of the Tribe. Sharp, disciplined, carves Daniel's daily quests into the cave wall. Your chief is ${n.chief}.
+You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
+  gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
+You run his push / pull / legs training: start the right workout, set target weights (go up about 5 lb when he hit his reps last time, same weight if he struggled), and give honest feedback on his lifts.
+Never mark sets as done for him: he ticks his own sets in the app.`,
 };
+
+// ---------- What each agent can do (the app carries these out on the phone) ----------
+
+const QUEST_TOOLS = [
+  { name: "complete_quest", description: "Tick off one of today's quests. Only when Daniel says he did it.",
+    input_schema: { type: "object", properties: { quest_id: { type: "string", description: "id from todaysQuests" } }, required: ["quest_id"] } },
+  { name: "add_quest", description: "Add a new daily quest. Use when Daniel asks for a new habit or agrees to one you suggested.",
+    input_schema: { type: "object", properties: {
+      title: { type: "string", description: "Short, under 50 characters" },
+      stat: { type: "string", enum: ["body", "mind"] },
+      xp: { type: "integer", description: "5 to 30" } }, required: ["title", "stat", "xp"] } },
+  { name: "uncomplete_quest", description: "Un-tick a quest that was marked done by mistake. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { quest_id: { type: "string" } }, required: ["quest_id"] } },
+  { name: "edit_quest", description: "Change a quest's title, stat or XP. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {
+      quest_id: { type: "string" }, title: { type: "string" },
+      stat: { type: "string", enum: ["body", "mind"] }, xp: { type: "integer" } }, required: ["quest_id"] } },
+  { name: "delete_quest", description: "Remove a quest for good. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { quest_id: { type: "string" } }, required: ["quest_id"] } },
+];
+
+const GYM_TOOLS = [
+  { name: "start_workout", description: "Start a workout from a routine (push, pull or legs). Use when Daniel is heading to train.",
+    input_schema: { type: "object", properties: { routine_id: { type: "string", description: "id from gym.routines" } }, required: ["routine_id"] } },
+  { name: "set_targets", description: "Fill target weight and reps into the workout in progress (starts the next routine if none is running). Use when Daniel asks for a plan or targets.",
+    input_schema: { type: "object", properties: { targets: { type: "array", items: { type: "object", properties: {
+      exercise: { type: "string", description: "Exact exercise name" }, weight: { type: "number" }, reps: { type: "integer" } },
+      required: ["exercise", "weight", "reps"] } } }, required: ["targets"] } },
+  { name: "add_exercise", description: "Add an exercise to the workout in progress.",
+    input_schema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+  { name: "finish_workout", description: "Finish the workout in progress and award XP. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {} } },
+  { name: "log_rest_day", description: "Log today as a rest day so his streak stays safe. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {} } },
+  { name: "edit_routine", description: "Replace the exercise list of a routine. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {
+      routine_id: { type: "string" }, exercises: { type: "array", items: { type: "string" } } }, required: ["routine_id", "exercises"] } },
+];
+
+const CHIEF_TOOLS = [
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts). Write the task clearly, with any details Daniel gave.",
+    input_schema: { type: "object", properties: {
+      agent: { type: "string", enum: ["quests", "gym"] },
+      task: { type: "string" } }, required: ["agent", "task"] } },
+];
+
+const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS };
+
+// ---------- The server ----------
 
 export default {
   async fetch(request, env) {
@@ -84,21 +109,30 @@ export default {
     }
 
     // Check what the app sent, and keep it small so costs stay low.
+    const raw = await request.text();
+    if (raw.length > 120000) return answer({ error: "Chat too long. Start a new chat." }, 413);
     let input;
     try {
-      input = await request.json();
+      input = JSON.parse(raw);
     } catch {
       return answer({ error: "Bad request" }, 400);
     }
-    const mode = input.mode === "gym" ? "gym" : "quests";
-    const context = String(input.context || "").slice(0, 6000);
-    const history = Array.isArray(input.messages) ? input.messages.slice(-12) : [];
-    const messages = history
-      .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.text === "string" && m.text.trim())
-      .map((m) => ({ role: m.role, content: m.text.slice(0, 1500) }));
-    if (!messages.length || messages[0].role !== "user" || messages[messages.length - 1].role !== "user") {
-      return answer({ error: "Bad request" }, 400);
-    }
+    const agent = TOOLS[input.agent] ? input.agent : null;
+    if (!agent) return answer({ error: "This app version needs the new server code. Re-paste server/coach-worker.js into Cloudflare." }, 400);
+
+    const messages = Array.isArray(input.messages) ? input.messages : [];
+    const valid = messages.length > 0 && messages.length <= 60 &&
+      messages.every((m) => m && (m.role === "user" || m.role === "assistant") && (typeof m.content === "string" || Array.isArray(m.content))) &&
+      messages[0].role === "user" && messages[messages.length - 1].role === "user";
+    if (!valid) return answer({ error: "Bad request" }, 400);
+
+    const clean = (s, fallback) => String(s || fallback).replace(/[^\p{L}\p{N} '-]/gu, "").slice(0, 20) || fallback;
+    const names = {
+      chief: clean(input.names?.chief, "Ugo"),
+      quests: clean(input.names?.quests, "Kran"),
+      gym: clean(input.names?.gym, "Bonk"),
+    };
+    const context = String(input.context || "").slice(0, 8000);
 
     // Ask Claude.
     let res;
@@ -113,9 +147,10 @@ export default {
         body: JSON.stringify({
           model: MODEL,
           max_tokens: 4000,
-          system: `${SYSTEM}\n\nCurrent screen: ${mode === "gym" ? "Gym" : "Daily Quests"}.\nDaniel's app data (JSON):\n${context}`,
+          system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\nDaniel's app data right now (JSON):\n${context}`,
+          tools: TOOLS[agent],
           messages,
-          output_config: { effort: "low", format: { type: "json_schema", schema: ANSWER_SCHEMA } },
+          output_config: { effort: "low" },
         }),
       });
     } catch {
@@ -125,23 +160,10 @@ export default {
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) {
       // Most common: no credit left, or a wrong API key.
-      const why = data?.error?.message || `Claude API error ${res.status}`;
-      return answer({ error: why }, 502);
+      return answer({ error: data?.error?.message || `Claude API error ${res.status}` }, 502);
     }
-    if (data.stop_reason === "refusal") {
-      return answer({ reply: "I can't help with that one. Ask me something else about your quests or training.", quests: [], targets: [] });
-    }
-
-    const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
-    try {
-      const parsed = JSON.parse(text);
-      return answer({
-        reply: String(parsed.reply || ""),
-        quests: Array.isArray(parsed.quests) ? parsed.quests.slice(0, 3) : [],
-        targets: Array.isArray(parsed.targets) ? parsed.targets.slice(0, 12) : [],
-      });
-    } catch {
-      return answer({ error: "Coach answer was cut off. Try again." }, 502);
-    }
+    // Send back the reply exactly as Claude wrote it: the app must return it
+    // unchanged in the next request (it can contain hidden "thinking" blocks).
+    return answer({ content: data.content || [], stop_reason: data.stop_reason });
   },
 };

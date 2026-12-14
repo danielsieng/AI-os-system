@@ -1,0 +1,538 @@
+// modules/tribe.js
+// The Tribe: caveman AI agents that live in AI OS.
+//   Chief (home screen tile) sees everything and gives orders to the others.
+//   Quest keeper lives in Daily Quests. Gym brute lives in Gym.
+// The agents' brain is my own small server (server/coach-worker.js), which
+// holds the Claude API key. This file runs the agents' actions on the phone,
+// and asks me first (Allow / Deny) before anything risky.
+
+const Tribe = {
+  AGENTS: {
+    chief: { role: "Chief", color: "#ffb547", module: null },
+    quests: { role: "Quest keeper", color: "#3cf2c8", module: "quests" },
+    gym: { role: "Gym brute", color: "#ff7a59", module: "gym" },
+  },
+
+  // Actions that need my OK first. Everything else the agents just do.
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine"],
+
+  // Ranks grow with the XP each agent's area has earned.
+  RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
+
+  MAX_STEPS: 8, // most actions an agent may take for one message
+
+  // Quick-tap questions for each agent.
+  PROMPTS: {
+    chief: ["Plan my night", "How am I doing this week?"],
+    quests: ["Check in on my quests", "Suggest a new quest"],
+    gym: ["Plan targets for my next workout", "Feedback on my last workout"],
+  },
+
+  // Each agent's chat: "api" is the exact conversation sent to the server,
+  // "view" is what's drawn on screen. Kept in memory only.
+  chats: {},
+  busy: {},
+
+  chat(agent) {
+    if (!this.chats[agent]) this.chats[agent] = { api: [], view: [] };
+    return this.chats[agent];
+  },
+
+  name(agent) {
+    return App.data.tribe.names[agent];
+  },
+
+  enabled() {
+    const s = App.data.coach;
+    return Boolean(s.url && s.passcode);
+  },
+
+  // ---------- Ranks and status ----------
+
+  agentXp(agent) {
+    const xp = App.xp();
+    if (agent === "quests") return xp.all - xp.gym;
+    if (agent === "gym") return xp.gym;
+    return xp.all;
+  },
+
+  rank(agent) {
+    const xp = this.agentXp(agent);
+    let r = this.RANKS[0];
+    for (const step of this.RANKS) if (xp >= step[0]) r = step;
+    const next = this.RANKS[this.RANKS.indexOf(r) + 1];
+    return { name: r[1], xp, next: next ? next[0] : null };
+  },
+
+  status(agent) {
+    if (agent === "quests") {
+      const left = App.data.quests.length - Quests.doneCount();
+      return left ? `${left} quest${left > 1 ? "s" : ""} left tonight` : "All quests done. Fire good.";
+    }
+    if (agent === "gym") {
+      if (App.data.gym.current) return `${App.data.gym.current.name} in progress`;
+      return Gym.todayStatus() ? "Trained today. Rest muscles." : `Next: ${Gym.nextTemplate().name} day`;
+    }
+    return `Watching over level ${App.level().level}`;
+  },
+
+  // ---------- What the agents know ----------
+
+  // A short summary of my progress, with ids so agents can act on things.
+  context() {
+    const xp = App.xp();
+    const lv = App.level(xp.all);
+    const g = App.data.gym;
+    const sets = (ex) => ex.sets.map((s) => `${s.w}x${s.r}`).join(", ");
+    const data = {
+      now: new Date().toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }),
+      dayResetsIn: Day.timeLeft(),
+      level: lv.level,
+      xpToNextLevel: lv.need - lv.into,
+      bodyXp: xp.body,
+      mindsetXp: xp.mind,
+      streakDays: App.streak(),
+      todaysQuests: App.data.quests.map((q) => ({ id: q.id, title: q.title, stat: q.stat, xp: q.xp, done: Quests.isDone(q.id) })),
+      gym: {
+        todayStatus: Gym.todayStatus() || "not trained yet",
+        nextRoutine: Gym.nextTemplate().id,
+        routines: g.templates.map((t) => ({ id: t.id, name: t.name, exercises: t.exercises })),
+        recentWorkouts: g.workouts.slice(-4).map((w) => ({
+          day: w.day, routine: w.name, personalBests: w.prs,
+          exercises: w.exercises.map((ex) => `${ex.name}: ${sets(ex)}`),
+        })),
+        personalBests: Object.fromEntries(Object.entries(Gym.bests()).map(([n, b]) => [n, `${b.w}x${b.r}`])),
+      },
+    };
+    if (g.current) {
+      data.gym.workoutInProgress = {
+        routine: g.current.name,
+        exercises: g.current.exercises.map((ex) => `${ex.name}: ${ex.sets.map((s) => `${s.w}x${s.r}${s.done ? " done" : ""}`).join(", ")}`),
+      };
+    }
+    return JSON.stringify(data);
+  },
+
+  // ---------- Talking to the server ----------
+
+  async call(agent, messages) {
+    const res = await fetch(App.data.coach.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Coach-Pass": App.data.coach.passcode },
+      body: JSON.stringify({ agent, names: App.data.tribe.names, context: this.context(), messages }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+    return data;
+  },
+
+  // Run an agent until it has finished acting. "api" is its conversation,
+  // "show" draws progress into a chat. Returns the agent's last words.
+  async run(agent, api, show) {
+    let lastText = "";
+    for (let step = 0; step < this.MAX_STEPS; step++) {
+      const res = await this.call(agent, api);
+      // Keep Claude's reply exactly as it came, so the next request is valid.
+      api.push({ role: "assistant", content: res.content });
+
+      const text = res.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+      if (text) {
+        lastText = text;
+        show({ kind: "agent", agent, text });
+      }
+      if (res.stop_reason === "refusal") {
+        show({ kind: "agent", agent, text: "Ugh. Me can't help with that one." });
+        return lastText;
+      }
+      if (res.stop_reason !== "tool_use") return lastText;
+
+      // Do every action the agent asked for, then report back in one message.
+      const results = [];
+      for (const use of res.content.filter((b) => b.type === "tool_use")) {
+        const out = await this.act(agent, use, show);
+        results.push({ type: "tool_result", tool_use_id: use.id, content: out.text, ...(out.error ? { is_error: true } : {}) });
+      }
+      api.push({ role: "user", content: results });
+    }
+    show({ kind: "note", text: "Stopped after many actions. Ask again to continue." });
+    return lastText;
+  },
+
+  // One action. Risky ones wait for my Allow / Deny.
+  async act(agent, use, show) {
+    const label = this.describe(use);
+    if (this.NEEDS_OK.includes(use.name)) {
+      const ok = await new Promise((resolve) => show({ kind: "ask", agent, text: label, resolve }));
+      if (!ok) {
+        show({ kind: "action", agent, text: `${label} (you said no)`, denied: true });
+        return { text: "Daniel said no. Don't do this unless he asks." };
+      }
+    }
+    try {
+      const result = await this.TOOLS[use.name].call(this, use.input || {}, show);
+      if (use.name !== "ask_agent") show({ kind: "action", agent, text: label });
+      this.refreshScreens();
+      return { text: result };
+    } catch (err) {
+      show({ kind: "action", agent, text: `${label} failed: ${err.message}`, denied: true });
+      return { text: err.message, error: true };
+    }
+  },
+
+  // Plain-words label for an action, shown in the chat.
+  describe(use) {
+    const i = use.input || {};
+    const q = App.data.quests.find((x) => x.id === i.quest_id);
+    const t = App.data.gym.templates.find((x) => x.id === i.routine_id);
+    switch (use.name) {
+      case "complete_quest": return `Ticked "${q ? q.title : "quest"}"`;
+      case "uncomplete_quest": return `Un-tick "${q ? q.title : "quest"}"`;
+      case "add_quest": return `Added quest "${i.title}" (+${i.xp} XP)`;
+      case "edit_quest": return `Edit quest "${q ? q.title : "quest"}"${i.title ? ` → "${i.title}"` : ""}${i.xp ? ` (${i.xp} XP)` : ""}`;
+      case "delete_quest": return `Delete quest "${q ? q.title : "quest"}"`;
+      case "start_workout": return `Started ${t ? t.name : "workout"}`;
+      case "set_targets": return `Set targets: ${(i.targets || []).map((x) => `${x.exercise} ${x.weight}×${x.reps}`).join(", ")}`;
+      case "add_exercise": return `Added ${i.name} to the workout`;
+      case "finish_workout": return "Finish the workout";
+      case "log_rest_day": return "Log today as a rest day";
+      case "edit_routine": return `Change ${t ? t.name : "routine"} to: ${(i.exercises || []).join(", ")}`;
+      case "ask_agent": return `Order to ${this.name(i.agent)}`;
+      default: return use.name;
+    }
+  },
+
+  // The actions themselves. Each returns a short result for the agent.
+  TOOLS: {
+    complete_quest({ quest_id }) {
+      const q = App.data.quests.find((x) => x.id === quest_id);
+      if (!q) throw new Error("No quest with that id");
+      if (Quests.isDone(q.id)) return "Already done.";
+      Quests.today().done[q.id] = { xp: q.xp, stat: q.stat };
+      const all = Quests.checkBonus();
+      App.save();
+      App.toast(`+${q.xp} XP`);
+      return `Done, +${q.xp} XP.${all ? ` All quests cleared, bonus +${Quests.BONUS_XP} XP!` : ""}`;
+    },
+    uncomplete_quest({ quest_id }) {
+      if (!Quests.isDone(quest_id)) return "It wasn't done.";
+      delete Quests.today().done[quest_id];
+      Quests.checkBonus();
+      App.save();
+      return "Un-ticked.";
+    },
+    add_quest({ title, stat, xp }) {
+      title = String(title || "").trim().slice(0, 60);
+      if (!title) throw new Error("Quest needs a title");
+      App.data.quests.push({ id: "q" + Date.now(), title, stat: stat === "mind" ? "mind" : "body", xp: Math.max(1, Math.min(100, Math.round(xp) || 10)) });
+      Quests.checkBonus();
+      App.save();
+      return "Added.";
+    },
+    edit_quest({ quest_id, title, stat, xp }) {
+      const q = App.data.quests.find((x) => x.id === quest_id);
+      if (!q) throw new Error("No quest with that id");
+      if (title) q.title = String(title).slice(0, 60);
+      if (stat === "body" || stat === "mind") q.stat = stat;
+      if (xp) q.xp = Math.max(1, Math.min(100, Math.round(xp)));
+      App.save();
+      return "Changed.";
+    },
+    delete_quest({ quest_id }) {
+      if (!App.data.quests.some((x) => x.id === quest_id)) throw new Error("No quest with that id");
+      App.data.quests = App.data.quests.filter((x) => x.id !== quest_id);
+      delete Quests.today().done[quest_id];
+      Quests.checkBonus();
+      App.save();
+      return "Deleted.";
+    },
+    start_workout({ routine_id }) {
+      if (App.data.gym.current) return `A ${App.data.gym.current.name} workout is already in progress.`;
+      if (!App.data.gym.templates.some((t) => t.id === routine_id)) throw new Error("No routine with that id");
+      Gym.start(routine_id);
+      return "Workout started.";
+    },
+    set_targets({ targets }) {
+      if (!App.data.gym.current) Gym.start(Gym.nextTemplate().id);
+      const cur = App.data.gym.current;
+      let used = 0;
+      for (const t of targets || []) {
+        const ex = cur.exercises.find((e) => e.name.toLowerCase() === String(t.exercise).toLowerCase());
+        if (!ex) continue;
+        ex.sets.forEach((s) => { if (!s.done) Object.assign(s, { w: Number(t.weight) || s.w, r: Number(t.reps) || s.r }); });
+        used++;
+      }
+      App.save();
+      return `Targets set for ${used} of ${(targets || []).length} exercises in ${cur.name}.`;
+    },
+    add_exercise({ name }) {
+      if (!App.data.gym.current) throw new Error("No workout in progress");
+      Gym.addExercise(String(name).slice(0, 40));
+      return "Added.";
+    },
+    finish_workout() {
+      const cur = App.data.gym.current;
+      if (!cur) throw new Error("No workout in progress");
+      if (!cur.exercises.some((e) => e.sets.some((s) => s.done))) throw new Error("No sets ticked yet");
+      Gym.finish();
+      return "Workout finished and XP given.";
+    },
+    log_rest_day() {
+      if (Gym.todayStatus()) return "Today is already logged.";
+      Gym.logRest();
+      return "Rest day logged.";
+    },
+    edit_routine({ routine_id, exercises }) {
+      const t = App.data.gym.templates.find((x) => x.id === routine_id);
+      if (!t) throw new Error("No routine with that id");
+      const list = (exercises || []).map((x) => String(x).trim().slice(0, 40)).filter(Boolean);
+      if (!list.length) throw new Error("Empty list");
+      t.exercises = list;
+      App.save();
+      return "Routine changed.";
+    },
+    // The Chief gives an order: the member runs with its own fresh conversation,
+    // and its actions show up in the Chief's chat.
+    async ask_agent({ agent, task }, show) {
+      if (agent !== "quests" && agent !== "gym") throw new Error("Unknown tribe member");
+      show({ kind: "order", agent, text: task });
+      const api = [{ role: "user", content: `Order from Chief ${this.name("chief")}: ${task}` }];
+      const report = await this.run(agent, api, show);
+      return report || "Done.";
+    },
+  },
+
+  // ---------- Chat ----------
+
+  async send(agent, text) {
+    text = text.trim();
+    if (!text || this.busy[agent]) return;
+    const chat = this.chat(agent);
+    chat.view.push({ kind: "user", text });
+    chat.api.push({ role: "user", content: text });
+    this.busy[agent] = true;
+    this.refresh(agent);
+
+    const show = (item) => {
+      chat.view.push(item);
+      this.refresh(agent);
+    };
+    try {
+      await this.run(agent, chat.api, show);
+    } catch (err) {
+      // Start the conversation over, so a half-finished one can't break the next message.
+      chat.api = [];
+      show({ kind: "error", text: navigator.onLine ? `Error: ${err.message}` : "You're offline. The tribe needs internet." });
+    }
+    this.busy[agent] = false;
+    this.refresh(agent);
+  },
+
+  answer(agent, index, ok) {
+    const item = this.chat(agent).view[index];
+    if (!item || item.answered) return;
+    item.answered = ok ? "allowed" : "denied";
+    this.refresh(agent);
+    item.resolve(ok);
+  },
+
+  // ---------- Drawing ----------
+
+  // Put an agent's chat card into an empty box on a screen.
+  mount(agent, el) {
+    if (!el) return;
+    el.dataset.agent = agent;
+    el.classList.add("tribe-box");
+    if (!this.enabled()) {
+      el.innerHTML = agent === "chief" ? this.setupHtml() : "";
+      return;
+    }
+    el.innerHTML = this.chatHtml(agent);
+    if (!el.dataset.wired) this.wire(el);
+    const log = el.querySelector(".coach-log");
+    if (log) log.scrollTop = log.scrollHeight;
+  },
+
+  refresh(agent) {
+    document.querySelectorAll(`.tribe-box[data-agent="${agent}"]`).forEach((el) => this.mount(agent, el));
+  },
+
+  // After an agent changes something, redraw whatever screen is showing.
+  refreshScreens() {
+    const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
+    if (showing("quests")) Quests.render();
+    else if (showing("gym")) Gym.render();
+    else if (showing("tribe")) this.renderStats();
+    else if (showing("home")) App.renderHome();
+  },
+
+  head(agent, size = 40) {
+    return `<span class="caveman" style="--c:${this.AGENTS[agent].color};width:${size}px;height:${size}px">${this.FACES[agent]}</span>`;
+  },
+
+  chatHtml(agent) {
+    const chat = this.chat(agent);
+    const items = chat.view.map((m, i) => {
+      if (m.kind === "user") return `<div class="msg user">${esc(m.text)}</div>`;
+      if (m.kind === "agent") return `<div class="msg assistant">${m.agent !== agent ? `<b class="who" style="color:${this.AGENTS[m.agent].color}">${esc(this.name(m.agent))}:</b> ` : ""}${esc(m.text)}</div>`;
+      if (m.kind === "order") return `<div class="msg order">${this.head(m.agent, 22)}<span>Order to <b>${esc(this.name(m.agent))}</b>: ${esc(m.text)}</span></div>`;
+      if (m.kind === "action") return `<div class="msg action${m.denied ? " denied" : ""}">${this.head(m.agent, 22)}<span>${esc(m.text)}</span></div>`;
+      if (m.kind === "ask") {
+        const btns = m.answered
+          ? `<span class="dim small">${m.answered === "allowed" ? "Allowed" : "Denied"}</span>`
+          : `<button class="chip" data-act="deny" data-i="${i}">Deny</button><button class="chip allow" data-act="allow" data-i="${i}">Allow</button>`;
+        return `<div class="msg ask">${this.head(m.agent, 22)}<span><b>${esc(this.name(m.agent))}</b> wants to: ${esc(m.text)}</span><div class="ask-btns">${btns}</div></div>`;
+      }
+      if (m.kind === "note") return `<div class="msg note dim small">${esc(m.text)}</div>`;
+      return `<div class="msg assistant error">${esc(m.text)}</div>`;
+    }).join("");
+
+    const typing = this.busy[agent] ? `<div class="msg assistant typing"><i></i><i></i><i></i></div>` : "";
+    const chips = chat.view.length ? "" : `<div class="coach-chips">${this.PROMPTS[agent].map((p) => `<button class="chip" data-act="prompt">${p}</button>`).join("")}</div>`;
+    return `
+      <section class="panel coach" style="--c:${this.AGENTS[agent].color}">
+        <div class="coach-head">${this.head(agent, 34)}
+          <div><b>${esc(this.name(agent))}</b><div class="label" style="color:var(--c)">${this.AGENTS[agent].role}</div></div>
+          ${chat.view.length ? `<button class="link-btn coach-clear" data-act="clear">New chat</button>` : ""}</div>
+        ${items || typing ? `<div class="coach-log">${items}${typing}</div>` : ""}
+        ${chips}
+        <form class="coach-form">
+          <input name="q" placeholder="Talk to ${esc(this.name(agent))}…" autocomplete="off" maxlength="500" ${this.busy[agent] ? "disabled" : ""}>
+          <button class="btn" ${this.busy[agent] ? "disabled" : ""}>Send</button>
+        </form>
+      </section>`;
+  },
+
+  setupHtml() {
+    return `<section class="panel coach"><b>The tribe is asleep.</b>
+      <p class="small dim">Connect the tribe's server in <b>Settings &amp; backup</b> (bottom of the home screen) to wake them up.</p></section>`;
+  },
+
+  wire(el) {
+    el.dataset.wired = "1";
+    el.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-act]");
+      if (!b || !el.contains(b)) return;
+      ev.stopPropagation(); // keep the Gym screen's own click handler out of it
+      const agent = el.dataset.agent;
+      const act = b.dataset.act;
+      if (act === "prompt") this.send(agent, b.textContent);
+      if (act === "allow" || act === "deny") this.answer(agent, Number(b.dataset.i), act === "allow");
+      if (act === "clear" && !this.busy[agent]) { this.chats[agent] = null; this.refresh(agent); }
+    });
+    el.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      this.send(el.dataset.agent, ev.target.q.value);
+    });
+  },
+
+  // ---------- The Tribe screen (home tile) ----------
+
+  render() {
+    document.getElementById("tribe-camp").innerHTML = `
+      <div class="fire" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="camp-chief">${this.head("chief", 88)}</div>`;
+    this.renderStats(true);
+    this.mount("chief", document.getElementById("tribe-chief"));
+  },
+
+  renderStats(animate = false) {
+    document.getElementById("tribe-members").innerHTML = Object.keys(this.AGENTS).map((a, i) => {
+      const r = this.rank(a);
+      const pct = r.next ? Math.min(100, (r.xp / r.next) * 100) : 100;
+      return `
+        <div class="member panel${animate ? " anim" : ""}" style="--c:${this.AGENTS[a].color};--i:${i}">
+          <button class="member-main" data-go-agent="${a}">
+            ${this.head(a, 54)}
+            <span class="member-text">
+              <b>${esc(this.name(a))}</b> <span class="label" style="color:var(--c)">${this.AGENTS[a].role}</span>
+              <span class="small dim">${esc(this.status(a))}</span>
+              <span class="rank mono">${r.name} rank · ${r.xp} XP</span>
+              <span class="bar thin"><i style="width:${pct}%;background:var(--c)"></i></span>
+            </span>
+          </button>
+          <button class="q-edit" data-rename="${a}" aria-label="Rename">✎</button>
+        </div>`;
+    }).join("");
+  },
+
+  initScreen() {
+    document.getElementById("tribe-members").addEventListener("click", (ev) => {
+      const go = ev.target.closest("[data-go-agent]");
+      const ren = ev.target.closest("[data-rename]");
+      if (ren) {
+        const a = ren.dataset.rename;
+        Gym.openText(`Rename your ${this.AGENTS[a].role}`, this.name(a), false, (t) => {
+          t = t.trim().slice(0, 20);
+          if (!t) return;
+          App.data.tribe.names[a] = t;
+          App.save();
+          this.render();
+        });
+      } else if (go) {
+        const mod = this.AGENTS[go.dataset.goAgent].module;
+        if (mod) App.go(mod);
+        else document.getElementById("tribe-chief").scrollIntoView({ behavior: "smooth" });
+      }
+    });
+  },
+
+  // ---------- Settings (in the Settings & backup sheet) ----------
+
+  initSettings() {
+    const url = document.getElementById("c-url");
+    const pass = document.getElementById("c-pass");
+    url.value = App.data.coach.url;
+    pass.value = App.data.coach.passcode;
+    document.getElementById("c-save").onclick = () => {
+      App.data.coach = { url: url.value.trim(), passcode: pass.value.trim() };
+      App.save();
+      App.toast(this.enabled() ? "Tribe connected" : "Tribe turned off");
+      App.closeSheet("backup");
+    };
+  },
+
+  // ---------- The caveman faces (original drawings, simple SVG) ----------
+
+  FACES: {
+    // Chief: old and wise. White wild hair, long beard, bone in the hair, fur collar.
+    chief: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M8 62c2-10 10-16 24-16s22 6 24 16z" fill="#7a5a3a"/>
+      <path d="M10 60c4-3 6-1 9-4 3 3 5 0 8 3 3-3 6 0 9-3 3 3 6 0 9 3 3-3 5-1 9 1" stroke="#5a3f27" stroke-width="2" fill="none"/>
+      <path d="M13 26c-3-10 4-20 19-20s22 10 19 20c3 4 2 9-2 10H15c-4-1-5-6-2-10z" fill="#e9e4da"/>
+      <ellipse cx="32" cy="31" rx="13" ry="14" fill="#c98a5a"/>
+      <path d="M19 24c4-3 9-3 12-1M33 23c3-2 8-2 12 1" stroke="#f3efe7" stroke-width="3.2" stroke-linecap="round"/>
+      <circle cx="26.5" cy="29" r="1.8" fill="#1b130c"/><circle cx="37.5" cy="29" r="1.8" fill="#1b130c"/>
+      <path d="M30 31c0 3 4 3 4 0" stroke="#a46a40" stroke-width="2" fill="none"/>
+      <path d="M19 35c0 12 6 22 13 22s13-10 13-22c-3 3-6 4-13 4s-10-1-13-4z" fill="#f3efe7"/>
+      <path d="M27 38c3 2 7 2 10 0" stroke="#c9c2b5" stroke-width="2" fill="none"/>
+      <g transform="rotate(-25 46 12)"><rect x="38" y="10" width="16" height="4" rx="2" fill="#f7f1e3"/><circle cx="38" cy="10.5" r="2.6" fill="#f7f1e3"/><circle cx="38" cy="13.5" r="2.6" fill="#f7f1e3"/><circle cx="54" cy="10.5" r="2.6" fill="#f7f1e3"/><circle cx="54" cy="13.5" r="2.6" fill="#f7f1e3"/></g>
+      <circle cx="32" cy="9" r="2.4" fill="var(--c)"/></svg>`,
+    // Quest keeper: sharp-eyed, dark hair in a topknot held by a stick, teal face paint.
+    quests: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M10 62c2-9 10-14 22-14s20 5 22 14z" fill="#3b4a3f"/>
+      <path d="M14 56l4 6M22 52l2 10M42 52l-2 10M50 56l-4 6" stroke="#2a352d" stroke-width="2"/>
+      <ellipse cx="32" cy="32" rx="14" ry="16" fill="#b9784c"/>
+      <path d="M17 30c-1-11 6-18 15-18s16 7 15 18c-3-6-8-9-15-9s-12 3-15 9z" fill="#2a1d14"/>
+      <ellipse cx="32" cy="9" rx="6" ry="5" fill="#2a1d14"/>
+      <path d="M22 4l20 9" stroke="#d8b98a" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M21 26l9 2M34 28l9-2" stroke="#2a1d14" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="26" cy="31" r="1.9" fill="#120c07"/><circle cx="38" cy="31" r="1.9" fill="#120c07"/>
+      <path d="M19 35h6M19 38h5M39 35h6M40 38h5" stroke="var(--c)" stroke-width="2" stroke-linecap="round"/>
+      <path d="M31 33l-1 5h3" stroke="#93582f" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <path d="M27 43c3 2 7 2 10 0" stroke="#6b3b1d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M30 54l2 4 2-4" fill="var(--c)"/></svg>`,
+    // Gym brute: huge jaw, one big eyebrow, spiky hair, stubble, tusk necklace.
+    gym: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M4 62c2-10 12-16 28-16s26 6 28 16z" fill="#8a5a3c"/>
+      <path d="M18 50c4 5 9 7 14 7s10-2 14-7" stroke="#f2ead8" stroke-width="2" fill="none"/>
+      <path d="M24 53l-2 6 4-4zM40 53l2 6-4-4zM32 57l-2 5h4z" fill="#f2ead8"/>
+      <path d="M17 30c0-11 6-18 15-18s15 7 15 18v6c0 9-7 14-15 14s-15-5-15-14z" fill="#a86a43"/>
+      <path d="M16 26l2-12 5 6 3-10 5 8 4-9 3 9 5-7 2 9 4-3-1 9c-5-5-10-7-16-7s-11 2-16 7z" fill="#24170f"/>
+      <path d="M19 27c4-3 9-3 13-1 4-2 9-2 13 1-2 2-5 1-8 1-2 0-3 1-5 1s-3-1-5-1c-3 0-6 1-8-1z" fill="#24170f"/>
+      <circle cx="26" cy="31" r="1.9" fill="#120c07"/><circle cx="38" cy="31" r="1.9" fill="#120c07"/>
+      <path d="M29 33c-1 3 0 5 3 5s4-2 3-5" fill="#8e5532"/>
+      <path d="M22 40c0 6 4 9 10 9s10-3 10-9" fill="#8e5532" opacity="0.5"/>
+      <path d="M25 42c3 3 11 3 14 0" stroke="#3a1f10" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="47" cy="38" r="3" fill="var(--c)" opacity="0.35"/></svg>`,
+  },
+};

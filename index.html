@@ -89,6 +89,18 @@
     <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
   </main>
 
+  <!-- THE TRIBE (drawn by modules/tribe.js) -->
+  <main id="view-tribe" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid"><div class="label">The Tribe</div><div class="date">Your caveman agents</div></div>
+      <span class="spacer"></span>
+    </header>
+    <section class="camp" id="tribe-camp"></section>
+    <section class="members" id="tribe-members"></section>
+    <div id="tribe-chief"></div>
+  </main>
+
   <!-- GYM (drawn by modules/gym.js) -->
   <main id="view-gym" class="view hidden"></main>
 
@@ -144,15 +156,15 @@
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
-      <div class="label">AI Coach</div>
-      <p class="small dim">Paste your coach server address and passcode to turn on the coach in Daily Quests and Gym. Leave empty to keep it off.</p>
+      <div class="label">The Tribe (AI agents)</div>
+      <p class="small dim">Paste your tribe server address and passcode to wake up your agents. Leave empty to keep them asleep.</p>
       <label class="small dim">Server address
         <input id="c-url" type="url" placeholder="https://….workers.dev" autocomplete="off">
       </label>
       <label class="small dim">Passcode
         <input id="c-pass" type="password" autocomplete="off">
       </label>
-      <button class="btn" id="c-save">Save coach settings</button>
+      <button class="btn" id="c-save">Save tribe settings</button>
 
       <div class="label sheet-gap">Backup &amp; restore</div>
       <p class="small dim">Your progress is saved only on this device. Save a backup file now and then so you never lose it.</p>
@@ -175,7 +187,7 @@
   <script src="storage.js"></script>
   <script src="modules/quests.js"></script>
   <script src="modules/gym.js"></script>
-  <script src="modules/coach.js"></script>
+  <script src="modules/tribe.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

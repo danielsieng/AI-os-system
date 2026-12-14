@@ -8,7 +8,7 @@ const MODULES = [
   { id: "quests", name: "Daily Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
   { id: "gym", name: "Gym", ready: true, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
-  { id: "coach", name: "Coach", ready: false, icon: "M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" },
+  { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
   { id: "supps", name: "Supplements", ready: false, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
   { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
@@ -34,7 +34,7 @@ const App = {
 
   // Total XP from every day ever logged, plus XP per stat.
   xp() {
-    const total = { all: 0, body: 0, mind: 0 };
+    const total = { all: 0, body: 0, mind: 0, gym: 0 };
     for (const day of Object.values(this.data.log)) {
       for (const d of Object.values(day.done || {})) {
         total.all += d.xp;
@@ -43,6 +43,7 @@ const App = {
       for (const g of day.gym || []) {
         total.all += g.xp; // gym workouts count toward Body
         total.body += g.xp;
+        total.gym += g.xp;
       }
       total.all += day.bonus || 0;
     }
@@ -89,6 +90,7 @@ const App = {
     if (view === "home") this.renderHome();
     if (view === "quests") Quests.render(true);
     if (view === "gym") Gym.render(true);
+    if (view === "tribe") Tribe.render();
     if (view !== "gym") Gym.stopRest();
   },
 
@@ -121,6 +123,7 @@ const App = {
       t.style.setProperty("--i", i);
       let badge = "Coming soon";
       if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
+      if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
       t.innerHTML = `
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>
@@ -181,7 +184,7 @@ const App = {
 
   initBackup() {
     document.getElementById("btn-backup").onclick = () => {
-      Coach.initSettings(); // show the current coach settings
+      Tribe.initSettings(); // show the current server settings
       this.openSheet("backup");
     };
     document.getElementById("b-close").onclick = () => this.closeSheet("backup");
@@ -207,7 +210,8 @@ const App = {
     Quests.init();
     Gym.init();
     this.initBackup();
-    Coach.initSettings();
+    Tribe.initSettings();
+    Tribe.initScreen();
 
     // Back buttons
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => this.go(b.dataset.go)));
@@ -221,6 +225,7 @@ const App = {
       const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
       if (showing("quests")) Quests.render();
       else if (showing("gym")) Gym.render();
+      else if (showing("tribe")) Tribe.renderStats();
       else this.renderHome();
     });
 
