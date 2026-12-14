@@ -32,6 +32,7 @@ const Quests = {
     } else {
       day.done[id] = { xp: quest.xp, stat: quest.stat };
       App.toast(`+${quest.xp} XP`);
+      Game.sound("tick");
     }
 
     const justFinished = this.checkBonus();

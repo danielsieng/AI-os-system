@@ -84,7 +84,7 @@ const Gym = {
     const set = this.g.current.exercises[e].sets[s];
     set.done = !set.done;
     App.save();
-    if (set.done) this.startRest();
+    if (set.done) { this.startRest(); Game.sound("tick"); }
     this.render();
   },
 

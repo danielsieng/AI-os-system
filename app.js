@@ -10,6 +10,7 @@ const MODULES = [
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
   { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
   { id: "supps", name: "Supplements", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
+  { id: "library", name: "Library", ready: true, icon: "M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1zM12 6v14" },
   { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
@@ -28,6 +29,9 @@ const App = {
 
   save() {
     Storage.save(this.data);
+    // Look for new badges or a won hunt, just after the screen updates.
+    clearTimeout(this.checkTimer);
+    this.checkTimer = setTimeout(() => Game.check(), 60);
   },
 
   // ---------- XP, level, streak ----------
@@ -45,7 +49,12 @@ const App = {
         total.body += g.xp;
         total.gym += g.xp;
       }
+      for (const r of day.read || []) {
+        total.all += r.xp; // reading counts toward Mindset
+        total.mind += r.xp;
+      }
       total.all += day.bonus || 0;
+      total.all += day.hunt || 0; // weekly hunt rewards
     }
     return total;
   },
@@ -92,6 +101,7 @@ const App = {
     if (view === "gym") Gym.render(true);
     if (view === "tribe") Tribe.render();
     if (view === "supps") Supps.render(true);
+    if (view === "library") Library.render(true);
     if (view !== "gym") Gym.stopRest();
   },
 
@@ -116,6 +126,9 @@ const App = {
         <b class="mono">${p.unlocked ? (xp[p.id] || 0) + " XP" : "Locked"}</b>
       </div>`).join("");
 
+    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Game.homeHtml();
+    Tribe.briefing(); // Ugo's nightly briefing (fetched once per day)
+
     const tiles = document.getElementById("tiles");
     tiles.innerHTML = "";
     MODULES.forEach((m, i) => {
@@ -125,6 +138,7 @@ const App = {
       let badge = "Coming soon";
       if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
       if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
+      if (m.id === "library") badge = Library.statusText();
       if (m.id === "supps") badge = `${Supps.takenCount()}/${Supps.items.length} taken`;
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
       t.innerHTML = `
@@ -153,15 +167,29 @@ const App = {
     t.classList.add("show");
   },
 
+  // Big celebration screen. If one is already showing, the next one waits its turn.
   celebrate(title, sub, ring = "") {
     const c = document.getElementById("celebrate");
-    c.innerHTML = `<div class="cel-ring mono">${ring}</div>
+    if (!c.classList.contains("hidden")) {
+      this.celebrateQueue = (this.celebrateQueue || []).concat([[title, sub, ring]]);
+      return;
+    }
+    // The whole tribe dances when the day's quests are cleared.
+    const dance = /complete|down/i.test(title)
+      ? `<div class="cel-tribe">${Object.keys(Tribe.AGENTS).map((a, i) => `<span style="--i:${i}">${Tribe.head(a, 46)}</span>`).join("")}</div>`
+      : "";
+    c.innerHTML = `${dance}<div class="cel-ring mono">${ring}</div>
       <div class="cel-title"></div><div class="cel-sub"></div>
       <div class="dim small">Tap to continue</div>`;
     c.querySelector(".cel-title").textContent = title;
     c.querySelector(".cel-sub").textContent = sub;
     c.classList.remove("hidden");
-    c.onclick = () => c.classList.add("hidden");
+    Game.sound("win");
+    c.onclick = () => {
+      c.classList.add("hidden");
+      const next = (this.celebrateQueue || []).shift();
+      if (next) setTimeout(() => this.celebrate(...next), 200);
+    };
   },
 
   // ---------- Boot intro ----------
@@ -187,9 +215,15 @@ const App = {
   initBackup() {
     document.getElementById("btn-backup").onclick = () => {
       Tribe.initSettings(); // show the current server settings
+      document.getElementById("set-sound").checked = this.data.game.sound;
       this.openSheet("backup");
     };
     document.getElementById("b-close").onclick = () => this.closeSheet("backup");
+    document.getElementById("set-sound").onchange = (e) => {
+      this.data.game.sound = e.target.checked;
+      this.save();
+      Game.sound("tick");
+    };
     document.getElementById("b-export").onclick = () => Storage.exportFile(this.data);
     document.getElementById("b-import").onchange = async (e) => {
       const file = e.target.files[0];
@@ -212,9 +246,18 @@ const App = {
     Quests.init();
     Gym.init();
     Supps.init();
+    Library.init();
     this.initBackup();
     Tribe.initSettings();
     Tribe.initScreen();
+
+    // Cards on the home screen (hunt, Ugo's briefing) are drawn later, so listen on their box.
+    document.getElementById("home-extra").addEventListener("click", (e) => {
+      const go = e.target.closest("[data-go]");
+      const close = e.target.closest("[data-act=brief-close]");
+      if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
+      else if (go) this.go(go.dataset.go);
+    });
 
     // Back buttons
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => this.go(b.dataset.go)));
@@ -229,11 +272,13 @@ const App = {
       if (showing("quests")) Quests.render();
       else if (showing("gym")) Gym.render();
       else if (showing("supps")) Supps.render();
+      else if (showing("library")) Library.render();
       else if (showing("tribe")) Tribe.renderStats();
       else this.renderHome();
     });
 
     this.boot();
+    setTimeout(() => Game.check(), 2500); // badges earned before this version
 
     // Offline support (only works when served from a web address, not a local file)
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

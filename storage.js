@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 3,
+  VERSION: 4,
 
   // What a brand-new app starts with.
   fresh() {
@@ -103,6 +103,15 @@ const Storage = {
       data.version = 3;
     }
     if (!data.tribe.names.supps) data.tribe.names.supps = "Tuk";
+
+    // Version 3 -> 4: the fun layer (hunts, badges, sounds, Ugo's briefing),
+    // the Library module and Mook. Nothing old is removed.
+    if (data.version < 4) {
+      if (!data.game) data.game = { hunts: [], badges: {}, sound: true, briefing: null };
+      if (!data.library) data.library = { books: [] };
+      data.version = 4;
+    }
+    if (!data.tribe.names.library) data.tribe.names.library = "Mook";
     return data;
   },
 

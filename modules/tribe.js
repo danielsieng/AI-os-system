@@ -12,10 +12,11 @@ const Tribe = {
     quests: { role: "Quest keeper", color: "#3cf2c8", module: "quests" },
     gym: { role: "Gym brute", color: "#ff7a59", module: "gym" },
     supps: { role: "Medicine man", color: "#a6e36b", module: "supps" },
+    library: { role: "Lore keeper", color: "#b39dff", module: "library" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -28,6 +29,7 @@ const Tribe = {
     quests: ["Check in on my quests", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
+    library: ["What should I read next?", "Quiz me on my notes"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -57,6 +59,7 @@ const Tribe = {
     if (agent === "quests") return xp.all - xp.gym;
     if (agent === "gym") return xp.gym;
     if (agent === "supps") return this.suppsXp();
+    if (agent === "library") return Object.values(App.data.log).reduce((sum, d) => sum + (d.read || []).reduce((a, r) => a + r.xp, 0), 0);
     return xp.all;
   },
 
@@ -85,6 +88,7 @@ const Tribe = {
       return Gym.todayStatus() ? "Trained today. Rest muscles." : `Next: ${Gym.nextTemplate().name} day`;
     }
     if (agent === "supps") return Supps.statusText();
+    if (agent === "library") return Library.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -115,6 +119,16 @@ const Tribe = {
         })),
         personalBests: Object.fromEntries(Object.entries(Gym.bests()).map(([n, b]) => [n, `${b.w}x${b.r}`])),
       },
+      library: Library.books.slice(-15).map((b) => ({
+        id: b.id, title: b.title, author: b.author || undefined, status: b.status,
+        page: b.page || 0, pages: b.pages || undefined,
+        notes: b.notes.slice(-3).map((n) => n.text.slice(0, 150)),
+      })),
+      pagesReadTonight: Library.pagesToday(),
+      thisWeek: Game.weekSummary(),
+      lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
+      weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
+      stats: Object.fromEntries(Game.stats().map((s) => [s.name, `level ${s.level}`])),
       supplements: Supps.items.map((s) => ({
         id: s.id, name: s.name, when: s.slot, amount: s.amount || undefined,
         servingsLeft: typeof s.left === "number" ? s.left : undefined, takenToday: Supps.isTaken(s.id),
@@ -131,11 +145,12 @@ const Tribe = {
 
   // ---------- Talking to the server ----------
 
-  async call(agent, messages) {
+  // brief = true asks for a plain answer with no actions (Ugo's briefing).
+  async call(agent, messages, brief = false) {
     const res = await fetch(App.data.coach.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Coach-Pass": App.data.coach.passcode },
-      body: JSON.stringify({ agent, names: App.data.tribe.names, context: this.context(), messages }),
+      body: JSON.stringify({ agent, names: App.data.tribe.names, context: this.context(), messages, brief }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
@@ -201,6 +216,7 @@ const Tribe = {
     const q = App.data.quests.find((x) => x.id === i.quest_id);
     const t = App.data.gym.templates.find((x) => x.id === i.routine_id);
     const sp = Supps.items.find((x) => x.id === i.supp_id);
+    const bk = Library.book(i.book_id);
     switch (use.name) {
       case "complete_quest": return `Ticked "${q ? q.title : "quest"}"`;
       case "uncomplete_quest": return `Un-tick "${q ? q.title : "quest"}"`;
@@ -219,6 +235,12 @@ const Tribe = {
       case "edit_supplement": return `Change ${sp ? sp.name : "supplement"}:${i.name ? ` name "${i.name}"` : ""}${i.when ? ` ${Supps.slotName(i.when)}` : ""}${i.amount ? ` ${i.amount}` : ""}`;
       case "delete_supplement": return `Delete ${sp ? sp.name : "supplement"}`;
       case "set_stock": return `${sp ? sp.name : "Supplement"}: ${i.servings_left} servings left`;
+      case "add_book": return `Added "${i.title}" to the library`;
+      case "log_reading": return `Logged reading in "${bk ? bk.title : "book"}"${i.page ? ` (page ${i.page})` : i.pages_read ? ` (${i.pages_read} pages)` : ""}`;
+      case "add_note": return `Note on "${bk ? bk.title : "book"}": ${String(i.text || "").slice(0, 60)}`;
+      case "finish_book": return `Mark "${bk ? bk.title : "book"}" as finished`;
+      case "edit_book": return `Change "${bk ? bk.title : "book"}"${i.title ? ` → "${i.title}"` : ""}${i.status ? ` (${Library.STATUS[i.status] || i.status})` : ""}`;
+      case "delete_book": return `Delete "${bk ? bk.title : "book"}"`;
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -350,6 +372,40 @@ const Tribe = {
       App.save();
       return "Stock updated.";
     },
+    add_book({ title, author, pages, status }) {
+      if (!String(title || "").trim()) throw new Error("Needs a title");
+      Library.upsert(null, { title, author: author || "", pages: pages ?? null, status: status === "reading" ? "reading" : "want" });
+      App.save();
+      return "Added.";
+    },
+    log_reading({ book_id, page, pages_read }) {
+      const r = Library.logReading(book_id, { page, pagesRead: pages_read });
+      App.save();
+      return `Logged ${r.read} pages, +${r.xp} XP.`;
+    },
+    add_note({ book_id, text }) {
+      Library.addNote(book_id, text);
+      App.save();
+      return "Note saved.";
+    },
+    finish_book({ book_id }) {
+      if (!Library.book(book_id)) throw new Error("No book with that id");
+      if (!Library.finish(book_id)) return "Already finished.";
+      App.save();
+      return `Finished, +${Library.FINISH_XP} XP.`;
+    },
+    edit_book({ book_id, title, author, pages, status }) {
+      if (!Library.book(book_id)) throw new Error("No book with that id");
+      Library.upsert(book_id, { title, author, pages, status });
+      App.save();
+      return "Changed.";
+    },
+    delete_book({ book_id }) {
+      if (!Library.book(book_id)) throw new Error("No book with that id");
+      Library.remove(book_id);
+      App.save();
+      return "Deleted.";
+    },
     // The Chief gives an order: the member runs with its own fresh conversation,
     // and its actions show up in the Chief's chat.
     async ask_agent({ agent, task }, show) {
@@ -425,6 +481,7 @@ const Tribe = {
     if (showing("quests")) Quests.render();
     else if (showing("gym")) Gym.render();
     else if (showing("supps")) Supps.render();
+    else if (showing("library")) Library.render();
     else if (showing("tribe")) this.renderStats();
     else if (showing("home")) App.renderHome();
   },
@@ -494,6 +551,7 @@ const Tribe = {
   render() {
     Village.render(document.getElementById("tribe-camp"));
     this.renderStats(true);
+    document.getElementById("tribe-wall").innerHTML = Game.wallHtml();
     this.mount(this.selected, document.getElementById("tribe-chief"));
   },
 
@@ -528,7 +586,59 @@ const Tribe = {
       </div>`;
   },
 
+  // ---------- Ugo's nightly briefing (home screen) ----------
+
+  briefingHtml() {
+    if (!this.enabled()) return "";
+    const b = App.data.game.briefing;
+    const today = b && b.day === Day.key();
+    if (today && b.hidden) return "";
+    if (!today && !this.briefLoading) return "";
+    const text = today ? `<p>${esc(b.text)}</p>` : `<p class="dim">${esc(this.name("chief"))} is thinking about your night…</p>`;
+    return `
+      <div class="brief panel" style="--c:${this.AGENTS.chief.color}">
+        ${this.head("chief", 44)}
+        <div class="brief-text">
+          <span class="label" style="color:var(--c)">${esc(this.name("chief"))}'s briefing</span>
+          ${text}
+          ${today ? `<button class="link-btn brief-go" data-go="tribe">Talk to ${esc(this.name("chief"))} ›</button>` : ""}
+        </div>
+        ${today ? `<button class="brief-x" data-act="brief-close" aria-label="Hide">✕</button>` : ""}
+      </div>`;
+  },
+
+  // Fetch tonight's briefing once per day. On Mondays it starts with last week's recap.
+  async briefing() {
+    const key = Day.key();
+    const b = App.data.game.briefing;
+    if (!this.enabled() || this.briefLoading || (b && b.day === key) || this.briefFailed === key) return;
+    this.briefLoading = true;
+    this.redrawHomeExtra();
+    const monday = Game.weekDays(key)[0] === key;
+    const ask = "Nightly briefing: Daniel just opened the app. In under 70 words: greet him, say what matters most tonight from his quests, gym, supplements, reading and the weekly hunt, and end with one short push." +
+      (monday ? " It's a new week: start with a 2-sentence recap of last week (lastWeek data)." : "");
+    try {
+      const res = await this.call("chief", [{ role: "user", content: ask }], true);
+      const text = (res.content || []).filter((x) => x.type === "text").map((x) => x.text).join("\n").trim();
+      if (text) App.data.game.briefing = { day: key, text };
+      Storage.save(App.data);
+    } catch {
+      this.briefFailed = key; // try again next time the app opens
+    }
+    this.briefLoading = false;
+    this.redrawHomeExtra();
+  },
+
+  redrawHomeExtra() {
+    if (document.getElementById("view-home").classList.contains("hidden")) return;
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Game.homeHtml();
+  },
+
   initScreen() {
+    document.getElementById("tribe-wall").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-badge]");
+      if (b) Game.badgeInfo(b.dataset.badge);
+    });
     document.getElementById("tribe-camp").addEventListener("click", (ev) => {
       const v = ev.target.closest(".villager");
       if (v) this.select(v.dataset.agent);
@@ -624,5 +734,20 @@ const Tribe = {
       <circle cx="21" cy="38" r="1.6" fill="#b07ae0"/><circle cx="24" cy="40" r="1.3" fill="#b07ae0"/><circle cx="43" cy="38" r="1.6" fill="#b07ae0"/><circle cx="40" cy="40" r="1.3" fill="#b07ae0"/>
       <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M27 42c2 3 8 3 10 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+    // Lore keeper: tall and calm, long dark hair tied back, round bone glasses,
+    // a bark scroll tucked behind one ear.
+    library: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M11 62c2-9 10-14 21-14s19 5 21 14z" fill="#4a3f5e"/>
+      <path d="M24 49l8 8 8-8" stroke="#3a3149" stroke-width="2" fill="none"/>
+      <path d="M15 34c-2-14 5-23 17-23s19 9 17 23c2 8 0 16-4 18-1-10-2-16-4-19z" fill="#2b2233"/>
+      <ellipse cx="32" cy="33" rx="12.5" ry="15" fill="#b98258"/>
+      <path d="M19 28c2-9 7-13 13-13s11 4 13 13c-4-5-8-7-13-7s-9 2-13 7z" fill="#2b2233"/>
+      <circle cx="26.5" cy="32" r="4.6" fill="none" stroke="#f2ead8" stroke-width="1.8"/>
+      <circle cx="37.5" cy="32" r="4.6" fill="none" stroke="#f2ead8" stroke-width="1.8"/>
+      <path d="M31.1 32h1.8" stroke="#f2ead8" stroke-width="1.6"/>
+      <circle cx="26.5" cy="32" r="1.6" fill="#120c07"/><circle cx="37.5" cy="32" r="1.6" fill="#120c07"/>
+      <path d="M31 36l-1 4h3" stroke="#8e5a35" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M28 43c2 1.5 6 1.5 8 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <g transform="rotate(-20 48 22)"><rect x="44" y="12" width="8" height="18" rx="2" fill="#d8c39a"/><path d="M46 16h4M46 20h4M46 24h3" stroke="var(--c)" stroke-width="1.2"/></g></svg>`,
   },
 };

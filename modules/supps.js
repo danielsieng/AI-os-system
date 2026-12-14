@@ -60,6 +60,7 @@ const Supps = {
     const on = !this.isTaken(id);
     const questBefore = this.questDone();
     const bonus = this.setTaken(id, on);
+    if (on) Game.sound("tick");
     App.save();
     this.render();
     if (bonus) App.celebrate("Daily Quest Complete", `Supplements done · Bonus +${Quests.BONUS_XP} XP`, `+${Quests.BONUS_XP}`);

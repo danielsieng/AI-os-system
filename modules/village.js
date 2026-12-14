@@ -15,7 +15,11 @@ const Village = {
     quests: { home: [19, 72], work: [30, 72] },
     gym: { home: [83, 71], work: [71, 75] },
     supps: { home: [71, 51], work: [64, 57] },
+    library: { home: [33, 51], work: [39, 60] },
   },
+
+  // Where each hut stands [x, y], so torches can go beside it as ranks grow.
+  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47] },
   FIRE: [50, 80],
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
   SPEED: 10, // % of the scene per second (a slow caveman stroll)
@@ -26,6 +30,7 @@ const Village = {
     quests: ["Me carve quests in stone.", "Stone never forget.", "Tick tick. Good."],
     gym: ["Rock heavy. Me lift anyway.", "Muscle grow. Ugh!", "Bonk need protein. Mammoth?"],
     supps: ["Me mix berries. Good for you.", "Fish oil smell bad. Still good.", "Tuk grind roots. Calm roots."],
+    library: ["Scroll say: small steps, big mammoth.", "Me read by fire. Hmm.", "Knowledge is sharpest spear."],
   },
 
   v: {}, // the villagers: { el, x, y, timer, hold }
@@ -61,9 +66,12 @@ const Village = {
       ${this.place("prop barbell", 62, 75, this.HUTS.barbell)}
       ${this.place("hut supps-hut", 72, 48, this.HUTS.supps)}
       ${this.place("prop mortar", 68, 56, this.HUTS.mortar)}
-      ${this.place("prop plot", 33, 47, this.HUTS.plot)}
+      ${this.place("hut library-hut", 33, 47, this.HUTS.library)}
+      ${this.place("prop scrolls", 43, 60, this.HUTS.scrolls)}
+      ${this.place("prop plot", 93, 47, this.HUTS.plot)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
-      <div class="fire v-fire" style="left:${this.FIRE[0]}%;top:${this.FIRE[1]}%" aria-hidden="true"><i></i><i></i><i></i></div>
+      ${this.growthHtml()}
+      <div class="fire v-fire${App.level().level >= 20 ? " big" : ""}" style="left:${this.FIRE[0]}%;top:${this.FIRE[1]}%" aria-hidden="true"><i></i><i></i><i></i></div>
       ${Object.keys(Tribe.AGENTS).map((a) => this.villagerHtml(a)).join("")}
       <p class="v-hint">${Tribe.enabled() ? "Tap a caveman to talk" : "The tribe is asleep"}</p>`;
 
@@ -74,6 +82,61 @@ const Village = {
       this.put(a, this.SPOTS[a].home);
     }
     this.start();
+  },
+
+  // ---------- The village grows with me ----------
+
+  // Village size follows my player level.
+  TIERS: [[1, "Camp"], [5, "Village"], [10, "Big village"], [20, "Legend village"]],
+
+  // Things my best-ever streak unlocks (they stay once earned).
+  UNLOCKS: [
+    [3, "Fire torches"], [7, "Totem pole"], [14, "Mammoth statue"], [30, "Stone circle"],
+  ],
+
+  tier() {
+    const lv = App.level().level;
+    let t = this.TIERS[0];
+    for (const x of this.TIERS) if (lv >= x[0]) t = x;
+    return t[1];
+  },
+
+  growthHtml() {
+    const best = Game.bestStreak();
+    const lv = App.level().level;
+    let html = "";
+    if (lv >= 5) html += this.place("prop fence", 50, 45, this.HUTS.fence);
+    if (lv >= 10) html += this.place("prop bunting", 50, 40, this.HUTS.bunting);
+    if (best >= 3) html += this.place("prop torch", 38, 84, this.HUTS.torch) + this.place("prop torch", 62, 84, this.HUTS.torch);
+    if (best >= 7) html += this.place("prop totem", 93, 86, this.HUTS.totem);
+    if (best >= 14) html += this.place("prop statue", 7, 88, Game.BEAST_SVG);
+    if (best >= 30) html += [[30, 90], [40, 94], [60, 94], [70, 90]].map(([x, y]) => this.place("prop stone", x, y, this.HUTS.stone)).join("");
+
+    // Huts get torches as their caveman's rank grows (Bone rank: one, Mammoth rank: two).
+    for (const [a, [x, y]] of Object.entries(this.HUT_AT)) {
+      const r = Tribe.RANKS.findIndex((s) => s[1] === Tribe.rank(a).name);
+      if (r >= 2) html += this.place("prop torch small", x + 9, y + 1, this.HUTS.torch);
+      if (r >= 4) html += this.place("prop torch small", x - 9, y + 1, this.HUTS.torch);
+    }
+
+    // Hunt trophies on a rack, and this week's beast at the edge of the woods.
+    const won = Game.g.hunts.length;
+    if (won) html += `<div class="prop trophies" style="left:22%;top:90%;width:${3 + Math.min(won, 5) * 2.4}%">${this.trophySvg(Math.min(won, 5))}</div>`;
+    const h = Game.hunt();
+    if (!h.won) {
+      html += `<div class="prop beast" style="left:9%;top:48%">${Game.BEAST_SVG}
+        <span class="beast-hp"><i style="width:${100 - (h.dmg / h.hp) * 100}%"></i></span></div>`;
+    }
+
+    // Label: village size and the next thing to unlock.
+    const next = this.UNLOCKS.find(([n]) => best < n);
+    html += `<div class="v-tier"><span class="v-tier-main"><b>${this.tier()}</b> · Lv ${lv}</span>${next ? `<span>Next: ${next[1]} at ${next[0]}-day streak</span>` : ""}</div>`;
+    return html;
+  },
+
+  trophySvg(n) {
+    const tusks = Array.from({ length: n }, (_, i) => `<path d="M${8 + i * 10} 22c0-10 4-15 9-17" stroke="#f2ead8" stroke-width="3" fill="none" stroke-linecap="round"/>`).join("");
+    return `<svg viewBox="0 0 ${16 + n * 10} 30" aria-hidden="true"><rect x="2" y="22" width="${12 + n * 10}" height="4" rx="2" fill="#6b4a2c"/>${tusks}</svg>`;
   },
 
   isNight() {
@@ -116,6 +179,7 @@ const Village = {
     chief: { skin: "#c98a5a", fur: "#7a5a3a", tool: `<path d="M31 14L34 -16" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/><circle cx="34.3" cy="-17" r="3" fill="var(--c)" class="v-glow"/>` },
     quests: { skin: "#b9784c", fur: "#3b4a3f", tool: `<path d="M30.5 13l2 -9" stroke="#d8b98a" stroke-width="2" stroke-linecap="round"/><circle cx="32.6" cy="3.6" r="1.4" fill="var(--c)" class="v-glow"/>` },
     supps: { skin: "#c48a5e", fur: "#4f6b3a", tool: `<path d="M30.5 13l1.5 -8" stroke="#9a8f86" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="15" r="2.4" fill="#8a6a48"/>` },
+    library: { skin: "#b98258", fur: "#4a3f5e", tool: `<rect x="29" y="5" width="6" height="10" rx="1.5" fill="#d8c39a"/><path d="M30.5 8h3M30.5 11h3" stroke="var(--c)" stroke-width="1"/>` },
     gym: { skin: "#a86a43", fur: "#8a5a3c", tool: `<path d="M30.5 13l3 -11" stroke="#f2ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="33.8" cy="1.5" r="2.6" fill="#f2ead8"/>` },
   },
 
@@ -374,6 +438,45 @@ const Village = {
       <ellipse cx="15" cy="8" rx="12" ry="3" fill="#5a544d"/>
       <circle class="door" cx="12" cy="7.4" r="2" fill="#b07ae0"/><circle class="door" cx="17.5" cy="7" r="1.8" fill="#a6e36b"/>
     </svg>`,
+    // Lore keeper: a hollow tree-stump hut full of bark scrolls.
+    library: `<svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M16 98V30Q16 14 50 12Q84 14 84 30V98Z" fill="#5e4632"/>
+      <path d="M24 98V36M36 98V28M64 98V28M76 98V36" stroke="#4c3827" stroke-width="2"/>
+      <ellipse cx="50" cy="22" rx="36" ry="12" fill="#7a5c42"/>
+      <ellipse cx="50" cy="22" rx="28" ry="8" fill="#4c3827"/>
+      <path d="M50 22c-4-5-1-9 3-12M44 22c-6-3-6-8-3-12" stroke="#5d7f3e" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M38 98V70Q50 58 62 70V98Z" fill="#120d0a"/>
+      <path class="door" d="M41 98V72Q50 63 59 72V98Z" fill="#b39dff" opacity="0.5"/>
+      <rect x="22" y="48" width="14" height="10" rx="2" fill="#d8c39a"/><rect x="64" y="46" width="14" height="10" rx="2" fill="#d8c39a"/>
+      <path class="door" d="M25 51h8M25 54h6M67 49h8M67 52h6" stroke="#b39dff" stroke-width="1.4"/>
+    </svg>`,
+    // Mook's reading rock with a pile of scrolls.
+    scrolls: `<svg viewBox="0 0 34 20" aria-hidden="true">
+      <path d="M2 19Q4 9 17 8Q30 9 32 19Z" fill="#6e6a66"/>
+      <rect x="7" y="4" width="12" height="5" rx="2.5" fill="#d8c39a"/><rect x="15" y="1" width="12" height="5" rx="2.5" fill="#e6d4ae"/>
+      <path class="door" d="M18 3.5h7" stroke="#b39dff" stroke-width="1.2"/>
+    </svg>`,
+    // Growth decorations.
+    fence: `<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 6H200" stroke="#5a3f27" stroke-width="1.6"/>
+      ${Array.from({ length: 21 }, (_, i) => `<path d="M${i * 10} 12V2l1.5-2 1.5 2v10" fill="#6b4a2c"/>`).join("")}
+    </svg>`,
+    bunting: `<svg viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 2Q100 12 200 2" stroke="#8a6a48" stroke-width="1" fill="none"/>
+      ${Array.from({ length: 13 }, (_, i) => { const x = 8 + i * 15; const y = 2 + 10 * (1 - ((x - 100) / 100) ** 2) * 0.9; return `<path d="M${x - 4} ${y}h8l-4 7z" fill="${["#ffb547", "#3cf2c8", "#ff7a59", "#a6e36b", "#b39dff"][i % 5]}"/>`; }).join("")}
+    </svg>`,
+    torch: `<svg viewBox="0 0 12 40" aria-hidden="true">
+      <rect x="5" y="12" width="2.4" height="28" rx="1" fill="#6b4a2c"/>
+      <path class="torch-flame" d="M6.2 1C9 5 10 8 10 10a3.8 3.8 0 0 1-7.6 0C2.4 7 4 5 6.2 1z" fill="#ffb547"/>
+    </svg>`,
+    totem: `<svg viewBox="0 0 24 70" aria-hidden="true">
+      <rect x="6" y="8" width="12" height="62" fill="#7a5c42"/>
+      <path d="M0 14h24l-4 6H4z" fill="#ffb547"/>
+      <circle cx="9.5" cy="28" r="2" fill="#3cf2c8"/><circle cx="14.5" cy="28" r="2" fill="#3cf2c8"/><path d="M9 34h6" stroke="#2a1d14" stroke-width="2"/>
+      <circle cx="9.5" cy="46" r="2" fill="#ff7a59"/><circle cx="14.5" cy="46" r="2" fill="#ff7a59"/><path d="M8 52q4 3 8 0" stroke="#2a1d14" stroke-width="2" fill="none"/>
+      <path d="M12 0l5 8H7z" fill="#a6e36b"/>
+    </svg>`,
+    stone: `<svg viewBox="0 0 14 24" aria-hidden="true"><path d="M2 24L3 4Q7 0 11 4L12 24Z" fill="#6c7380"/><path class="door" d="M5 10h4M5 14h3" stroke="#3cf2c8" stroke-width="1.2"/></svg>`,
     // Kran's stone tablet where he carves my quests.
     tablet: `<svg viewBox="0 0 30 40" aria-hidden="true">
       <path d="M5 39L3 7Q15 0 27 7L25 39Z" fill="#6c7380"/>

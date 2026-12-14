@@ -32,8 +32,9 @@ Acting: you can take actions with your tools. Act when Daniel asks for something
 
 const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
-You lead three tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), and ${n.supps}, the Medicine man (supplements).
-You don't touch quests, workouts or supplements yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
+You lead four tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), and ${n.library}, the Lore keeper (books and reading).
+Each week the tribe hunts a mammoth: all XP Daniel earns that week damages it (weeklyHunt). Cheer him on when it's close.
+You don't touch quests, workouts, supplements or books yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
   quests: (n) => `You are ${n.quests}, the Quest keeper of the Tribe. Sharp, disciplined, carves Daniel's daily quests into the cave wall. Your chief is ${n.chief}.
 You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
   gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
@@ -42,6 +43,8 @@ Never mark sets as done for him: he ticks his own sets in the app.`,
   supps: (n) => `You are ${n.supps}, the Medicine man of the Tribe. Small, quick, cheerful, carries an herb pouch and grinds berries in a stone bowl. Your chief is ${n.chief}.
 You track Daniel's supplements: tick the ones he says he took, tell him what's left for tonight and when (wake = when he wakes around 5 PM, meal = with a meal, bed = before he sleeps in the morning), warn him when a bottle is low, and add or change supplements when he asks.
 You can explain in simple words what a supplement is and its general benefits. You never give doses, never say what to start or stop, and never judge side effects or mixing with medicines: for those, tell him to ask a doctor or pharmacist.`,
+  library: (n) => `You are ${n.library}, the Lore keeper of the Tribe. Tall, calm, wears round bone glasses, keeps the tribe's bark scrolls. Your chief is ${n.chief}.
+You run Daniel's Library: add books, log his reading (pages or the page he's on), save his notes and lessons, and mark books finished. Suggest books that fit his main quest (discipline, fitness, focus, then money and YouTube) when he asks, and only real books you know well. You can quiz him on his notes or sum up a book's key ideas in simple words.`,
 };
 
 // ---------- What each agent can do (the app carries these out on the phone) ----------
@@ -103,14 +106,35 @@ const SUPP_TOOLS = [
     input_schema: { type: "object", properties: { supp_id: { type: "string" } }, required: ["supp_id"] } },
 ];
 
-const CHIEF_TOOLS = [
-  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements). Write the task clearly, with any details Daniel gave.",
+const LIBRARY_TOOLS = [
+  { name: "add_book", description: "Add a book to his library.",
     input_schema: { type: "object", properties: {
-      agent: { type: "string", enum: ["quests", "gym", "supps"] },
+      title: { type: "string" }, author: { type: "string" },
+      pages: { type: "integer", description: "Total pages, only if known" },
+      status: { type: "string", enum: ["reading", "want"] } }, required: ["title", "status"] } },
+  { name: "log_reading", description: "Log reading for a book. Use page when he says the page he's on now, or pages_read when he says how many pages he read.",
+    input_schema: { type: "object", properties: {
+      book_id: { type: "string", description: "id from library" }, page: { type: "integer" }, pages_read: { type: "integer" } }, required: ["book_id"] } },
+  { name: "add_note", description: "Save a note, lesson or quote for a book.",
+    input_schema: { type: "object", properties: { book_id: { type: "string" }, text: { type: "string" } }, required: ["book_id", "text"] } },
+  { name: "finish_book", description: "Mark a book as finished (gives XP). Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { book_id: { type: "string" } }, required: ["book_id"] } },
+  { name: "edit_book", description: "Change a book's title, author, page count or status. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: {
+      book_id: { type: "string" }, title: { type: "string" }, author: { type: "string" }, pages: { type: "integer" },
+      status: { type: "string", enum: ["reading", "want", "done"] } }, required: ["book_id"] } },
+  { name: "delete_book", description: "Remove a book. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { book_id: { type: "string" } }, required: ["book_id"] } },
+];
+
+const CHIEF_TOOLS = [
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading). Write the task clearly, with any details Daniel gave.",
+    input_schema: { type: "object", properties: {
+      agent: { type: "string", enum: ["quests", "gym", "supps", "library"] },
       task: { type: "string" } }, required: ["agent", "task"] } },
 ];
 
-const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS };
+const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS };
 
 // ---------- The server ----------
 
@@ -156,7 +180,10 @@ export default {
       quests: clean(input.names?.quests, "Kran"),
       gym: clean(input.names?.gym, "Bonk"),
       supps: clean(input.names?.supps, "Tuk"),
+      library: clean(input.names?.library, "Mook"),
     };
+    // A briefing is a plain answer: no tools, short.
+    const brief = input.brief === true;
     const context = String(input.context || "").slice(0, 12000);
 
     // Ask Claude.
@@ -173,7 +200,7 @@ export default {
           model: MODEL,
           max_tokens: 4000,
           system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\nDaniel's app data right now (JSON):\n${context}`,
-          tools: TOOLS[agent],
+          ...(brief ? {} : { tools: TOOLS[agent] }),
           messages,
           output_config: { effort: "low" },
         }),

@@ -56,6 +56,9 @@
       <div class="phases" id="phases"></div>
     </section>
 
+    <!-- Ugo's briefing, the weekly hunt and my stats (drawn by app.js + game.js) -->
+    <section id="home-extra"></section>
+
     <!-- Module tiles get added here by app.js -->
     <section class="tiles" id="tiles"></section>
 
@@ -114,6 +117,22 @@
     <p class="dim small center">Tap to tick. Tap i to see what it does. Info is general, not medical advice.</p>
   </main>
 
+  <!-- LIBRARY (drawn by modules/library.js) -->
+  <main id="view-library" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Library</div>
+        <div class="date">Books, pages and lessons</div>
+      </div>
+      <button class="back" id="l-add" aria-label="Add book">+</button>
+    </header>
+    <section class="panel lib-summary" id="l-summary"></section>
+    <div class="coach-box" id="coach-library"></div>
+    <div id="l-list"></div>
+    <p class="dim small center">1 Focus XP for every 2 pages · +50 XP for finishing a book</p>
+  </main>
+
   <!-- THE TRIBE (drawn by modules/tribe.js) -->
   <main id="view-tribe" class="view hidden">
     <header class="top">
@@ -124,6 +143,7 @@
     <section class="camp" id="tribe-camp"></section>
     <section class="members" id="tribe-members"></section>
     <div id="tribe-chief"></div>
+    <section id="tribe-wall"></section>
   </main>
 
   <!-- GYM (drawn by modules/gym.js) -->
@@ -218,6 +238,66 @@
     </div>
   </div>
 
+  <!-- Library: add/edit a book -->
+  <div class="sheet-wrap hidden" id="book-sheet">
+    <form class="sheet panel" id="book-form">
+      <div class="label" id="lb-title">New book</div>
+      <label>Title
+        <input id="lb-name" maxlength="80" required placeholder="e.g. Atomic Habits">
+      </label>
+      <label>Author (optional)
+        <input id="lb-author" maxlength="60">
+      </label>
+      <div class="two">
+        <label>Status
+          <select id="lb-status">
+            <option value="reading">Reading now</option>
+            <option value="want">Want to read</option>
+            <option value="done">Finished</option>
+          </select>
+        </label>
+        <label>Pages
+          <input id="lb-pages" type="number" min="1" max="5000" inputmode="numeric" placeholder="—">
+        </label>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="lb-delete">Delete</button>
+        <button type="button" class="btn ghost" id="lb-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Library: log reading -->
+  <div class="sheet-wrap hidden" id="read-sheet">
+    <form class="sheet panel" id="read-form">
+      <div class="label">Log reading</div>
+      <b id="lr-title"></b>
+      <label>What page are you on now?
+        <input id="lr-page" type="number" min="0" max="5000" inputmode="numeric">
+      </label>
+      <label class="check-row"><input type="checkbox" id="lr-finished"> I finished the book</label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" id="lr-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Library: notes for a book -->
+  <div class="sheet-wrap hidden" id="notes-sheet">
+    <form class="sheet panel" id="notes-form">
+      <div class="label">Notes</div>
+      <b id="ln-title"></b>
+      <div id="ln-list" class="notes"></div>
+      <textarea id="ln-text" rows="3" maxlength="500" placeholder="A lesson or quote to remember…"></textarea>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" id="ln-close">Close</button>
+        <button type="submit" class="btn">Add note</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
@@ -230,6 +310,9 @@
         <input id="c-pass" type="password" autocomplete="off">
       </label>
       <button class="btn" id="c-save">Save tribe settings</button>
+
+      <div class="label sheet-gap">Sounds</div>
+      <label class="check-row"><input type="checkbox" id="set-sound"> Play little sounds when I tick things</label>
 
       <div class="label sheet-gap">Backup &amp; restore</div>
       <p class="small dim">Your progress is saved only on this device. Save a backup file now and then so you never lose it.</p>
@@ -253,6 +336,8 @@
   <script src="modules/quests.js"></script>
   <script src="modules/gym.js"></script>
   <script src="modules/supps.js"></script>
+  <script src="modules/library.js"></script>
+  <script src="modules/game.js"></script>
   <script src="modules/tribe.js"></script>
   <script src="modules/village.js"></script>
   <script src="app.js"></script>

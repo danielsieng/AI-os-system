@@ -9,6 +9,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Version 2 (Gym) is built** (Dec 2026).
 - **The Tribe (caveman AI agents) is built** (Dec 2026): Chief Ugo, Kran in Daily Quests, Bonk in Gym, Tuk in Supplements. Asleep until the server is set up (see `server/SETUP.md`).
 - **Supplements is built** (Dec 2026).
+- **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
 - Next: ideas from the module list (Mate, Finance, ...).
 
 ## How to try it
@@ -80,9 +81,10 @@ Each module is one tile on the home screen.
 | 3 | Mate | Room cleaning tasks and checklists | Later |
 | 4 | **Tribe** (AI agents) | Caveman agents: Chief + one per module | **Built** (see below) |
 | 5 | **Supplements** | Track what I take and when | **Built** (see below) |
-| 6 | Finance | Money tracking | Later |
-| 7 | News | News briefing | Later |
-| 8 | Stock briefing | Market and stock summary | Later |
+| 6 | **Library** | Books, reading log, notes | **Built** (see below) |
+| 7 | Finance | Money tracking | Later |
+| 8 | News | News briefing | Later |
+| 9 | Stock briefing | Market and stock summary | Later |
 
 Modules that aren't built yet show on the home screen as **locked tiles** (dimmed, with "Coming soon"), so I can see the whole plan.
 
@@ -142,6 +144,28 @@ My list: creatine (whenever I can), omega-3 fish oil, D3 + K2, magnesium, ashwag
 - An **info card** (i) per supplement: what it is, benefits, good to know, evidence strength, sources (researched Dec 2026, in `Supps.INFO`). General info only, **no doses**, always with a "not medical advice" note.
 - Tribe member: **Tuk**, the Medicine man (lime green, leaf crown). Ticks what I say I took, adds supplements, sets stock; asks first to un-tick, edit or delete.
 
+## Library (built Dec 2026)
+
+My idea; Claude picked the agent's name (I said I didn't need to choose).
+
+- Books in three lists: Reading now, Want to read, Finished. Optional author and page count.
+- **Log pages:** "what page are you on now?" gives 1 Focus (Mindset) XP per 2 pages (max 30 per log). Finishing a book gives +50 XP and a "Scroll Complete" screen.
+- **Notes** per book (lessons, quotes); the newest shows on the book card.
+- No daily reading quest was added (it would change my streak). Ask me before adding one.
+- Tribe member: **Mook**, the Lore keeper (violet, round bone glasses, bark scroll). Adds books, logs reading, saves notes, suggests real books for my main quest, quizzes me on my notes; asks first to finish, edit or delete a book.
+
+## The fun layer (built Dec 2026, `modules/game.js`)
+
+I asked for all of these:
+
+- **Village grows:** its name follows my level (Camp, Village at 5, Big village at 10, Legend village at 20). Level 5 adds a fence, 10 adds bunting, 20 a bigger fire. My **best-ever streak** unlocks torches (3), a totem pole (7), a mammoth statue (14) and a stone circle (30). Huts get torches as their caveman's rank grows. A label shows the next unlock.
+- **Weekly mammoth hunt:** each week (Monday to Sunday, by my 4 PM day) a named beast appears. All XP I earn that week is damage. HP starts at 600 and grows 100 per win (max 1500). A win gives +100 XP, a celebration and a tusk trophy in the village. Shown on the home screen and at the edge of the village.
+- **RPG stats** on the home screen: Strength (gym XP), Vitality (other Body XP), Focus (Mindset and reading XP). Stat level = 1 + XP / 100.
+- **Cave wall:** 17 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
+- **Ugo's nightly briefing:** the first time I open the app each day (after 4 PM), Ugo writes a short plan for the night on the home screen (one small Claude call a day, no tools). On Mondays it starts with a recap of last week. ✕ hides it for the day.
+- **Extras:** little sounds when ticking things and on celebrations (off switch in Settings & backup), and the whole tribe dances on the Daily Quest Complete screen.
+- Saved data: `data.game` (hunts, badges, sound, briefing), `data.library`, and per day `log[day].read` and `log[day].hunt`.
+
 ## The Tribe: caveman AI agents (built Dec 2026)
 
 My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026). They are real agents: they **act on their own** using tools, and ask me first for risky things.
@@ -152,11 +176,12 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests |
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
+| Lore keeper | **Mook** | Library | Adds books, logs reading, saves notes, suggests books, quizzes me |
 
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
 - **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
 - Agents never tick gym sets for me, and only tick quests I said I did.
-- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl; a "SOON" plot waits for the next member), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
+- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl, Mook's tree-stump scroll hut; a "SOON" plot waits for the next member), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
 - **Talk style:** friendly caveman, easy to read, short.
 - **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
 - **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
@@ -190,6 +215,8 @@ ai-os/
     quests.js        Daily Quests module
     gym.js           Gym module (Version 2)
     supps.js         Supplements module (and the supplement info cards)
+    library.js       Library module (books, reading log, notes)
+    game.js          the fun layer: stats, weekly hunt, badges, sounds
     tribe.js         the Tribe: caveman AI agents, their actions and chats
     village.js       the Tribe's animated village (huts, walking cavemen)
   server/
