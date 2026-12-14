@@ -184,6 +184,8 @@ ai-os/
 
 Each module is one file in `modules/`, and adding a module should mean: create its file, add its tile. Nothing else.
 
+**Every module gets its own AI Coach card** (my rule, Dec 2026). When building a new module: add a `Coach.mount("<module>", ...)` box to its screen, quick prompts in `Coach.PROMPTS`, the module's data in `Coach.context()`, and what the coach should do there in the worker's `SYSTEM` text (then I re-paste the worker into Cloudflare).
+
 ## Rules for writing code here
 
 - Keep it simple and readable. Short functions, clear names, comments that explain *why* in plain English.
