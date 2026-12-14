@@ -144,7 +144,7 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
 - **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
 - Agents never tick gym sets for me, and only tick quests I said I did.
-- **Tribe screen:** campfire with the Chief, a card per agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
+- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
 - **Talk style:** friendly caveman, easy to read, short.
 - **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
 - **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
@@ -178,6 +178,7 @@ ai-os/
     quests.js        Daily Quests module
     gym.js           Gym module (Version 2)
     tribe.js         the Tribe: caveman AI agents, their actions and chats
+    village.js       the Tribe's animated village (huts, walking cavemen)
   server/
     coach-worker.js  the Tribe's brain (runs on Cloudflare, not in the app)
     SETUP.md         how to set up the coach server
@@ -188,7 +189,7 @@ ai-os/
 
 Each module is one file in `modules/`, and adding a module should mean: create its file, add its tile. Nothing else.
 
-**Every module gets its own tribe member** (my rule, Dec 2026). When building a new module: suggest caveman names for me to pick, draw its face in `Tribe.FACES`, add it to `Tribe.AGENTS` / `PROMPTS`, add its data to `Tribe.context()`, its actions to `Tribe.TOOLS` (risky ones in `NEEDS_OK`), put a `Tribe.mount("<agent>", ...)` box on its screen, and add its persona + tools in the worker, plus the Chief's `ask_agent` list (then I re-paste the worker into Cloudflare).
+**Every module gets its own tribe member** (my rule, Dec 2026). When building a new module: suggest caveman names for me to pick, draw its face in `Tribe.FACES`, add it to `Tribe.AGENTS` / `PROMPTS`, add its data to `Tribe.context()`, its actions to `Tribe.TOOLS` (risky ones in `NEEDS_OK`), give it a hut and spots in `Village` (plus a work animation in `styles.css`), put a `Tribe.mount("<agent>", ...)` box on its screen, and add its persona + tools in the worker, plus the Chief's `ask_agent` list (then I re-paste the worker into Cloudflare).
 
 ## Rules for writing code here
 

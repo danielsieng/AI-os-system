@@ -300,9 +300,66 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .chip.allow { background: var(--c); color: #120a04; font-weight: 700; }
 .msg.note { align-self: center; }
 
-.camp { position: relative; height: 150px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 8px; }
-.camp-chief { position: absolute; bottom: 44px; animation: bob 3s ease-in-out infinite; --c: #ffb547; }
-.camp-chief .caveman { box-shadow: 0 0 30px rgba(255, 181, 71, 0.5); }
+/* The village: huts, fire and walking cavemen (drawn by modules/village.js) */
+.village { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 460px; margin-bottom: 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#05070f, #0c1428 45%, #142235); }
+.village.dusk { background: linear-gradient(#1a2440, #33405e 40%, #4a4a5e); }
+.v-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 75%; }
+.v-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e8ecf5; opacity: 0.7; animation: twinkle 3s ease-in-out infinite alternate; animation-delay: var(--d); }
+.v-moon { position: absolute; right: 9%; top: 7%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #f3efe0; box-shadow: 0 0 24px 6px rgba(243, 239, 224, 0.25); }
+.village.dusk .v-moon { background: #ffcf8a; box-shadow: 0 0 30px 10px rgba(255, 181, 71, 0.3); }
+.hut, .prop, .villager, .v-fire { position: absolute; transform: translate(-50%, -100%); }
+.hut svg, .prop svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chief-hut { width: 27%; z-index: 55; }
+.quests-hut { width: 24%; z-index: 68; }
+.gym-hut { width: 27%; z-index: 66; }
+.tablet { width: 6.5%; z-index: 70; }
+.barbell { width: 9%; z-index: 75; }
+.plot { width: 11%; z-index: 46; opacity: 0.8; }
+.logs { width: 30%; z-index: 84; }
+.v-fire { z-index: 80; }
+.hut .door, .prop .door { filter: drop-shadow(0 0 3px currentColor); animation: glow 2.4s ease-in-out infinite alternate; }
+.v-hint { position: absolute; left: 0; right: 0; bottom: 6px; margin: 0; text-align: center; font-size: 12px; color: var(--dim); z-index: 100; pointer-events: none; }
+
+.villager { width: 11%; max-width: 64px; min-width: 38px; min-height: 44px; padding: 0; display: flex; flex-direction: column; align-items: center; }
+.v-body { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; animation: breathe 3s ease-in-out infinite; }
+.villager.left .v-body { transform: scaleX(-1); }
+.v-head { width: 90%; aspect-ratio: 1; position: relative; z-index: 1; }
+.v-head svg, .v-torso { display: block; width: 100%; height: auto; overflow: visible; }
+.v-torso { width: 92%; margin-top: -18%; }
+.v-name { margin-top: 1px; font-size: 10px; font-weight: 700; color: var(--c); text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.villager.selected .v-name { padding: 0 5px; border-radius: 6px; background: rgba(7, 10, 18, 0.7); box-shadow: 0 0 0 1px var(--c); }
+.v-bubble { position: absolute; bottom: 100%; left: 50%; width: max-content; max-width: 130px; margin-bottom: 4px; padding: 5px 8px; border-radius: 10px; font-size: 11px; line-height: 1.3; text-align: center; background: rgba(7, 10, 18, 0.9); border: 1px solid var(--c); color: var(--text); opacity: 0; transform: translate(-50%, 4px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 2; }
+.v-bubble.show { opacity: 1; transform: translate(-50%, 0); }
+.v-rock { display: none; position: absolute; top: -26%; width: 120%; }
+.v-glow { filter: drop-shadow(0 0 2px var(--c)); }
+
+/* Arms and legs swing from the shoulder and hip */
+.v-torso .leg, .v-torso .arm { transform-box: fill-box; transform-origin: 50% 8%; }
+.villager.walking .v-body { animation: step 0.32s ease-in-out infinite alternate; }
+.villager.walking .l1, .villager.walking .a2 { animation: swing 0.32s ease-in-out infinite alternate; }
+.villager.walking .l2, .villager.walking .a1 { animation: swing 0.32s ease-in-out infinite alternate-reverse; }
+.villager.working.a-chief .a1 { animation: staff 0.7s ease-in-out infinite alternate; }
+.villager.working.a-quests .a1 { animation: chisel 0.28s ease-in-out infinite alternate; }
+.villager.working.a-gym .v-rock { display: block; animation: lift 0.9s ease-in-out infinite alternate; }
+.villager.working.a-gym .arm { transform: rotate(180deg); }
+.villager.talking .v-head { animation: nod 0.5s ease-in-out infinite alternate; }
+.villager.sleeping .v-body { animation: none; transform: rotate(-10deg) translateY(6%); }
+.villager.sleeping .v-bubble { border-style: dashed; color: var(--dim); }
+
+@keyframes twinkle { to { opacity: 0.15; } }
+@keyframes glow { from { opacity: 0.45; } to { opacity: 0.9; } }
+@keyframes breathe { 50% { transform: translateY(-1.5px); } }
+@keyframes step { to { transform: translateY(-2px); } }
+.villager.left.walking .v-body { animation-name: step-left; }
+@keyframes step-left { from { transform: scaleX(-1); } to { transform: scaleX(-1) translateY(-2px); } }
+.villager.left:not(.walking) .v-body { animation: none; }
+@keyframes swing { from { transform: rotate(22deg); } to { transform: rotate(-22deg); } }
+@keyframes staff { from { transform: rotate(-10deg); } to { transform: rotate(-45deg); } }
+@keyframes chisel { from { transform: rotate(10deg); } to { transform: rotate(-55deg); } }
+@keyframes lift { from { transform: translateY(18%); } to { transform: translateY(-22%); } }
+@keyframes nod { to { transform: translateY(1.5px) rotate(3deg); } }
+.member-go { align-self: flex-start; padding: 6px 0 0; color: var(--c); }
+
 .fire { position: relative; width: 60px; height: 44px; }
 .fire::after { content: ""; position: absolute; left: -10px; right: -10px; bottom: -2px; height: 8px; border-radius: 4px; background: #5a3a22; box-shadow: 0 0 40px 14px rgba(255, 140, 50, 0.25); }
 .fire i { position: absolute; bottom: 4px; left: 50%; width: 22px; height: 34px; margin-left: -11px; border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%; background: radial-gradient(circle at 50% 80%, #fff3c4, #ffb547 40%, #ff6b2c 75%, transparent 80%); filter: blur(0.5px); transform-origin: 50% 100%; animation: flame 0.9s ease-in-out infinite alternate; }

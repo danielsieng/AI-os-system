@@ -32,6 +32,7 @@ const Tribe = {
   // "view" is what's drawn on screen. Kept in memory only.
   chats: {},
   busy: {},
+  selected: "chief", // who I'm talking to on the Tribe screen
 
   chat(agent) {
     if (!this.chats[agent]) this.chats[agent] = { api: [], view: [] };
@@ -311,10 +312,12 @@ const Tribe = {
     chat.api.push({ role: "user", content: text });
     this.busy[agent] = true;
     this.refresh(agent);
+    Village.thinking(agent, true);
 
     const show = (item) => {
       chat.view.push(item);
       this.refresh(agent);
+      Village.react({ agent, ...item }); // the cavemen act it out in the village
     };
     try {
       await this.run(agent, chat.api, show);
@@ -325,6 +328,7 @@ const Tribe = {
     }
     this.busy[agent] = false;
     this.refresh(agent);
+    Village.thinking(agent, false);
   },
 
   answer(agent, index, ok) {
@@ -343,7 +347,7 @@ const Tribe = {
     el.dataset.agent = agent;
     el.classList.add("tribe-box");
     if (!this.enabled()) {
-      el.innerHTML = agent === "chief" ? this.setupHtml() : "";
+      el.innerHTML = agent === "chief" || el.id === "tribe-chief" ? this.setupHtml() : "";
       return;
     }
     el.innerHTML = this.chatHtml(agent);
@@ -428,34 +432,47 @@ const Tribe = {
   // ---------- The Tribe screen (home tile) ----------
 
   render() {
-    document.getElementById("tribe-camp").innerHTML = `
-      <div class="fire" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="camp-chief">${this.head("chief", 88)}</div>`;
+    Village.render(document.getElementById("tribe-camp"));
     this.renderStats(true);
-    this.mount("chief", document.getElementById("tribe-chief"));
+    this.mount(this.selected, document.getElementById("tribe-chief"));
   },
 
+  // Pick who to talk to on the Tribe screen.
+  select(agent) {
+    this.selected = agent;
+    document.querySelectorAll("#tribe-camp .villager").forEach((v) => v.classList.toggle("selected", v.dataset.agent === agent));
+    this.renderStats();
+    this.mount(agent, document.getElementById("tribe-chief"));
+  },
+
+  // The card under the village: the picked caveman's rank, status and links.
   renderStats(animate = false) {
-    document.getElementById("tribe-members").innerHTML = Object.keys(this.AGENTS).map((a, i) => {
-      const r = this.rank(a);
-      const pct = r.next ? Math.min(100, (r.xp / r.next) * 100) : 100;
-      return `
-        <div class="member panel${animate ? " anim" : ""}" style="--c:${this.AGENTS[a].color};--i:${i}">
-          <button class="member-main" data-go-agent="${a}">
-            ${this.head(a, 54)}
-            <span class="member-text">
-              <b>${esc(this.name(a))}</b> <span class="label" style="color:var(--c)">${this.AGENTS[a].role}</span>
-              <span class="small dim">${esc(this.status(a))}</span>
-              <span class="rank mono">${r.name} rank · ${r.xp} XP</span>
-              <span class="bar thin"><i style="width:${pct}%;background:var(--c)"></i></span>
-            </span>
-          </button>
-          <button class="q-edit" data-rename="${a}" aria-label="Rename">✎</button>
-        </div>`;
-    }).join("");
+    const a = this.selected;
+    const r = this.rank(a);
+    const pct = r.next ? Math.min(100, (r.xp / r.next) * 100) : 100;
+    const mod = this.AGENTS[a].module;
+    const where = mod ? MODULES.find((m) => m.id === mod) : null;
+    document.getElementById("tribe-members").innerHTML = `
+      <div class="member panel${animate ? " anim" : ""}" style="--c:${this.AGENTS[a].color};--i:0">
+        <div class="member-main">
+          ${this.head(a, 54)}
+          <span class="member-text">
+            <b>${esc(this.name(a))}</b> <span class="label" style="color:var(--c)">${this.AGENTS[a].role}</span>
+            <span class="small dim">${esc(this.status(a))}</span>
+            <span class="rank mono">${r.name} rank · ${r.xp} XP</span>
+            <span class="bar thin"><i style="width:${pct}%;background:var(--c)"></i></span>
+            ${where ? `<button class="link-btn member-go" data-go-agent="${a}">Open ${esc(where.name)} ›</button>` : ""}
+          </span>
+        </div>
+        <button class="q-edit" data-rename="${a}" aria-label="Rename">✎</button>
+      </div>`;
   },
 
   initScreen() {
+    document.getElementById("tribe-camp").addEventListener("click", (ev) => {
+      const v = ev.target.closest(".villager");
+      if (v) this.select(v.dataset.agent);
+    });
     document.getElementById("tribe-members").addEventListener("click", (ev) => {
       const go = ev.target.closest("[data-go-agent]");
       const ren = ev.target.closest("[data-rename]");
@@ -469,9 +486,7 @@ const Tribe = {
           this.render();
         });
       } else if (go) {
-        const mod = this.AGENTS[go.dataset.goAgent].module;
-        if (mod) App.go(mod);
-        else document.getElementById("tribe-chief").scrollIntoView({ behavior: "smooth" });
+        App.go(this.AGENTS[go.dataset.goAgent].module);
       }
     });
   },
