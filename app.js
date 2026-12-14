@@ -31,7 +31,10 @@ const App = {
     Storage.save(this.data);
     // Look for new badges or a won hunt, just after the screen updates.
     clearTimeout(this.checkTimer);
-    this.checkTimer = setTimeout(() => Game.check(), 60);
+    this.checkTimer = setTimeout(() => {
+      Game.check();
+      this.refreshSides(); // on a wide screen, keep home and the shop up to date
+    }, 60);
   },
 
   // ---------- XP, level, streak ----------
@@ -93,14 +96,90 @@ const App = {
   // ---------- Screens ----------
 
   go(view) {
+    if (this.isWide()) return this.goWide(view);
     document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
     const el = document.getElementById("view-" + view);
     el.classList.remove("hidden");
+    this.enter(el);
+    window.scrollTo(0, 0);
+    this.renderView(view);
+    if (view !== "gym") Gym.stopRest();
+  },
+
+  enter(el) {
     el.classList.remove("enter");
     void el.offsetWidth; // restart the entrance animation
     el.classList.add("enter");
-    window.scrollTo(0, 0);
-    if (view === "home") this.renderHome();
+  },
+
+  // ---------- Wide screens (MacBook, iPad Pro sideways): three panels side by side ----------
+  // Left: home. Middle: the module I open (epic quests when nothing else is open). Right: Shell Shop.
+  // Phones keep the normal one-screen-at-a-time layout.
+
+  WIDE: 1180, // screen width in points where the three panels start
+  middle: "ascension",
+
+  isWide() {
+    return window.innerWidth >= this.WIDE;
+  },
+
+  goWide(view) {
+    if (view === "home") view = "ascension"; // a Back button puts epic quests back in the middle
+    if (view !== "shop") this.middle = view;
+    // First time on a wide screen: draw all three panels.
+    if (!document.body.classList.contains("wide")) return this.renderWide();
+    this.layoutWide();
+    const el = document.getElementById("view-" + view);
+    this.enter(el);
+    el.scrollTop = 0;
+    this.renderView(view);
+    if (this.middle !== "gym") Gym.stopRest();
+  },
+
+  // Show home, the middle module and the shop; hide everything else.
+  layoutWide() {
+    document.body.classList.add("wide");
+    document.querySelectorAll(".view").forEach((v) => {
+      const id = v.id.slice(5); // "view-home" -> "home"
+      v.classList.toggle("hidden", !["home", "shop", this.middle].includes(id));
+      v.classList.toggle("mid", id === this.middle);
+    });
+  },
+
+  // Draw all three panels (start, coming back to the app, window resized).
+  renderWide() {
+    this.layoutWide();
+    document.getElementById("tiles").classList.remove("calm"); // tiles power on again
+    this.renderHome();
+    Shop.render(true);
+    this.renderView(this.middle);
+  },
+
+  // After something changes, redraw the side panels without replaying their animations.
+  refreshSides() {
+    if (!document.body.classList.contains("wide")) return;
+    document.getElementById("tiles").classList.add("calm");
+    this.renderHome();
+    if (this.middle !== "shop") Shop.render();
+  },
+
+  // When the window is resized across the line, switch layouts.
+  onResize() {
+    const wide = this.isWide();
+    if (wide === document.body.classList.contains("wide")) return;
+    if (wide) this.renderWide();
+    else {
+      document.body.classList.remove("wide");
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("mid"));
+      this.go(this.middle === "ascension" ? "home" : this.middle);
+    }
+  },
+
+  renderView(view) {
+    if (view === "home") {
+      document.getElementById("tiles").classList.remove("calm");
+      this.renderHome();
+    }
     if (view === "quests") Quests.render(true);
     if (view === "gym") Gym.render(true);
     if (view === "tribe") Tribe.render();
@@ -108,7 +187,6 @@ const App = {
     if (view === "library") Library.render(true);
     if (view === "shop") Shop.render(true);
     if (view === "ascension") Ascension.render(true);
-    if (view !== "gym") Gym.stopRest();
   },
 
   renderHome() {
@@ -281,6 +359,7 @@ const App = {
     // When I come back to the app (e.g. after the 4 PM reset), refresh the screen.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible" || !document.body.classList.contains("ready")) return;
+      if (document.body.classList.contains("wide")) return this.renderWide();
       const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
       if (showing("quests")) Quests.render();
       else if (showing("gym")) Gym.render();
@@ -290,6 +369,11 @@ const App = {
       else if (showing("ascension")) Ascension.render();
       else if (showing("tribe")) Tribe.renderStats();
       else this.renderHome();
+    });
+
+    window.addEventListener("resize", () => {
+      clearTimeout(this.resizeTimer);
+      this.resizeTimer = setTimeout(() => this.onResize(), 150);
     });
 
     this.boot();

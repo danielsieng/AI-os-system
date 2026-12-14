@@ -58,6 +58,7 @@ I work nights. **My "day" runs from about 5 PM to 10 AM.**
 - Animations should be subtle and quick (under about half a second), and run smoothly on an iPhone. Respect the iPhone "Reduce Motion" setting by turning big animations off when it is on.
 - All colors, fonts and glow strength live in **one place** (CSS variables at the top of `styles.css`) so I can restyle the whole app by editing a few lines.
 - Design for phone first (portrait), then make sure it also looks good on iPad (more tiles per row).
+- **Wide screens (MacBook, iPad Pro sideways, 1180 points or wider):** three panels side by side (my idea, Dec 2026): home on the left, the module I open in the middle (epic quests by default), Shell Shop on the right. Phones keep one screen at a time. Code: the "Wide screens" part of `app.js` and the end of `styles.css`.
 - Buttons and tiles must be big enough to tap easily (at least 44 by 44 points).
 
 ### Starter theme: "Nocturne" (placeholder, I'll redesign it later)
