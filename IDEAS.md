@@ -2,6 +2,37 @@
 
 Ideas picked by me in Dec 2026 to take AI OS beyond a habit tracker, so it feels **alive** instead of like a checklist. **Nothing here is built yet.** When I'm ready to build one, Claude should read this file, ask me the open questions for it, and follow the rules in `CLAUDE.md`.
 
+## Principles
+
+These four rules are what make AI OS more than a habit tracker, gamified or not. Every new idea or module should follow at least one of them. If a feature only records what I did, it isn't finished.
+
+### 1. React first, don't just record
+A tracker waits for me to type something in. AI OS notices things and moves first.
+- Ugo opens the app with something he noticed (a missed gym night, a strong streak, a rough sleep) instead of a plain menu.
+- He has already reshuffled tonight's plan around it. All I do is accept it or push back.
+
+### 2. Memory and history
+The world remembers. My past leaves real marks that stay.
+- The village keeps a chronicle: a big win becomes a carved stone, and a hard month leaves a broken fence that I later rebuilt.
+- Six months in, I can walk through the village and read my own story. That includes the scars, the legends and the running jokes.
+
+### 3. Hooked into my real life
+The app should feel like it lives in my actual world, not in a bubble.
+- Rain outside makes the village a cozy, indoor kind of night.
+- A heavy work shift unlocks a rest bonus instead of a penalty. Everything bends to my real nights, not the other way around.
+- Note: weather, my calendar and work shifts need outside info (internet services). **Ask me before adding any of those.**
+
+### 4. Surprise
+It shouldn't be possible to predict everything. Rare things make it worth opening.
+- A wandering trader shows up about once a month with odd rewards.
+- A hidden cave opens only after 30 nights of reading.
+- A rare beast appears when I hit a personal best.
+- Secrets I only unlock by living a certain way, with no list telling me how.
+
+---
+
+## The ideas
+
 | # | Idea | Priority | Rough size |
 |---|---|---|---|
 | 1 | Living world | **Yes** | Medium |
