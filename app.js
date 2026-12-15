@@ -5,13 +5,13 @@
 // The home screen tiles. To add a module later: build its file in modules/,
 // then set ready: true here.
 const MODULES = [
-  { id: "quests", name: "Daily Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
+  { id: "quests", name: "Daily Quests", tab: "Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
   { id: "gym", name: "Gym", ready: true, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
   { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
-  { id: "supps", name: "Supplements", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
+  { id: "supps", name: "Supplements", tab: "Supps", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
   { id: "library", name: "Library", ready: true, icon: "M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1zM12 6v14" },
-  { id: "colognes", name: "Cologne Shop", ready: true, icon: "M10 3h4v3h-4zM9 6h6l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9zM9 13h6" },
+  { id: "colognes", name: "Cologne Shop", tab: "Colognes", ready: true, icon: "M10 3h4v3h-4zM9 6h6l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9zM9 13h6" },
   { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
@@ -102,6 +102,7 @@ const App = {
   // ---------- Screens ----------
 
   go(view) {
+    this.renderTabs(view);
     if (this.isWide()) return this.goWide(view);
     document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
     const el = document.getElementById("view-" + view);
@@ -110,6 +111,24 @@ const App = {
     window.scrollTo(0, 0);
     this.renderView(view);
     if (view !== "gym") Gym.stopRest();
+  },
+
+  // ---------- Tab bar along the top: one tab per built module ----------
+
+  HOME_ICON: "M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5h4v5",
+
+  renderTabs(view) {
+    const bar = document.getElementById("tabbar");
+    // Epic quests and the shell shop open from home, so Home stays lit for them.
+    const active = ["ascension", "shop"].includes(view) ? "home" : view;
+    const tabs = [{ id: "home", tab: "Home", icon: this.HOME_ICON }, ...MODULES.filter((m) => m.ready)];
+    bar.innerHTML = tabs.map((m) => `
+      <button class="tab${m.id === active ? " on" : ""}" data-tab="${m.id}"${m.id === active ? ' aria-current="page"' : ""}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${m.icon}"/></svg>
+        <span>${m.tab || m.name}</span>
+      </button>`).join("");
+    const on = bar.querySelector(".tab.on");
+    if (on) on.scrollIntoView({ inline: "nearest", block: "nearest" }); // keep the lit tab in sight
   },
 
   enter(el) {
@@ -155,6 +174,7 @@ const App = {
   // Draw all three panels (start, coming back to the app, window resized).
   renderWide() {
     this.layoutWide();
+    this.renderTabs(this.middle);
     document.getElementById("tiles").classList.remove("calm"); // tiles power on again
     this.renderHome();
     Shop.render(true);
@@ -363,6 +383,13 @@ const App = {
       else if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
       else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);
+    });
+
+    // The tab bar along the top
+    this.renderTabs("home");
+    document.getElementById("tabbar").addEventListener("click", (e) => {
+      const t = e.target.closest("[data-tab]");
+      if (t) this.go(t.dataset.tab);
     });
 
     document.getElementById("shell-chip").onclick = () => this.go("shop");
