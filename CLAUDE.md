@@ -61,7 +61,7 @@ I work nights. **My "day" runs from about 5 PM to 10 AM.**
 - Animations should be subtle and quick (under about half a second), and run smoothly on an iPhone. Respect the iPhone "Reduce Motion" setting by turning big animations off when it is on.
 - All colors, fonts and glow strength live in **one place** (CSS variables at the top of `styles.css`) so I can restyle the whole app by editing a few lines.
 - Design for phone first (portrait), then make sure it also looks good on iPad (more tiles per row).
-- **Wide screens (MacBook, iPad Pro sideways, 1180 points or wider):** three panels side by side (my idea, Dec 2026): home on the left, the module I open in the middle (epic quests by default), Shell Shop on the right. Phones keep one screen at a time. Code: the "Wide screens" part of `app.js` and the end of `styles.css`.
+- **Wide screens (MacBook, iPad Pro sideways, 1180 points or wider):** three panels side by side (my idea, Dec 2026): home on the left, the module I open in the middle (epic quests by default), Shell Shop on the right. Every module (from a tab or a tile) opens as its own full page instead (my ask, Dec 2026); Home brings the three panels back. Phones keep one screen at a time. Code: the "Wide screens" part of `app.js` and the end of `styles.css`.
 - **Tab bar** (my ask, Dec 2026): a bar along the top of every screen with Home plus one tab per built module (drawn from `MODULES` in `app.js`, so a new module gets its tab by itself). It scrolls sideways on a phone. The open module's tab glows.
 - Buttons and tiles must be big enough to tap easily (at least 44 by 44 points).
 

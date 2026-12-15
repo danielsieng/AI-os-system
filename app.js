@@ -143,14 +143,22 @@ const App = {
 
   WIDE: 1180, // screen width in points where the three panels start
   middle: "ascension",
+  solo: null, // a module opened from the tab bar or a tile fills the whole screen
+
+  // Home keeps the three panels (epic quests or the shop beside it);
+  // every module gets a full page of its own.
+  isSolo(view) {
+    return !["home", "ascension", "shop"].includes(view);
+  },
 
   isWide() {
     return window.innerWidth >= this.WIDE;
   },
 
   goWide(view) {
+    this.solo = this.isSolo(view) ? view : null;
     if (view === "home") view = "ascension"; // a Back button puts epic quests back in the middle
-    if (view !== "shop") this.middle = view;
+    if (!this.solo && view !== "shop") this.middle = view;
     // First time on a wide screen: draw all three panels.
     if (!document.body.classList.contains("wide")) return this.renderWide();
     this.layoutWide();
@@ -158,23 +166,26 @@ const App = {
     this.enter(el);
     el.scrollTop = 0;
     this.renderView(view);
-    if (this.middle !== "gym") Gym.stopRest();
+    if (view !== "gym") Gym.stopRest();
   },
 
   // Show home, the middle module and the shop; hide everything else.
   layoutWide() {
     document.body.classList.add("wide");
+    document.body.classList.toggle("solo", Boolean(this.solo));
+    const shown = this.solo ? [this.solo] : ["home", "shop", this.middle];
     document.querySelectorAll(".view").forEach((v) => {
       const id = v.id.slice(5); // "view-home" -> "home"
-      v.classList.toggle("hidden", !["home", "shop", this.middle].includes(id));
-      v.classList.toggle("mid", id === this.middle);
+      v.classList.toggle("hidden", !shown.includes(id));
+      v.classList.toggle("mid", !this.solo && id === this.middle);
     });
   },
 
   // Draw all three panels (start, coming back to the app, window resized).
   renderWide() {
     this.layoutWide();
-    this.renderTabs(this.middle);
+    this.renderTabs(this.solo || "home");
+    if (this.solo) return this.renderView(this.solo);
     document.getElementById("tiles").classList.remove("calm"); // tiles power on again
     this.renderHome();
     Shop.render(true);
@@ -183,7 +194,7 @@ const App = {
 
   // After something changes, redraw the side panels without replaying their animations.
   refreshSides() {
-    if (!document.body.classList.contains("wide")) return;
+    if (!document.body.classList.contains("wide") || this.solo) return;
     document.getElementById("tiles").classList.add("calm");
     this.renderHome();
     if (this.middle !== "shop") Shop.render();
@@ -195,9 +206,9 @@ const App = {
     if (wide === document.body.classList.contains("wide")) return;
     if (wide) this.renderWide();
     else {
-      document.body.classList.remove("wide");
+      document.body.classList.remove("wide", "solo");
       document.querySelectorAll(".view").forEach((v) => v.classList.remove("mid"));
-      this.go(this.middle === "ascension" ? "home" : this.middle);
+      this.go(this.solo || (this.middle === "ascension" ? "home" : this.middle));
     }
   },
 

@@ -748,6 +748,9 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 /* Epic quests and the shop are always on screen, so they need no Back button. */
 .wide #view-ascension .back[data-go], .wide #view-shop .back[data-go] { visibility: hidden; }
 .wide .rest { left: calc(33.333vw + 12px); right: calc(33.333vw + 12px); }
+/* A module opened on its own fills the screen, with its content kept to a readable width */
+.wide.solo .view { left: 0; width: 100vw; border-right: 0; padding: 24px max(32px, calc((100vw - 960px) / 2)) 50px; }
+.wide.solo .rest { left: max(12px, calc((100vw - 960px) / 2)); right: max(12px, calc((100vw - 960px) / 2)); }
 
 /* ---------- Respect the iPhone "Reduce Motion" setting ---------- */
 
