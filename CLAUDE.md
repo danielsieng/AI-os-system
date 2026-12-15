@@ -57,7 +57,7 @@ I work nights. **My "day" runs from about 5 PM to 10 AM.**
 ## Visual style: original, designed by me
 
 - The look is **my own original design**. Do **not** copy Jarvis, Iron Man, Solo Leveling's art, or any existing app or game UI. Solo Leveling only inspires the *idea* of daily quests and leveling, not the visuals.
-- Feel: futuristic, dark background, glowing accents, smooth animations.
+- Feel: a cave wall painted by firelight: dark, warm, hand-made, with smooth animations. (Started as "futuristic"; changed to the Cave Wall look in Dec 2026.)
 - Animations should be subtle and quick (under about half a second), and run smoothly on an iPhone. Respect the iPhone "Reduce Motion" setting by turning big animations off when it is on.
 - All colors, fonts and glow strength live in **one place** (CSS variables at the top of `styles.css`) so I can restyle the whole app by editing a few lines.
 - Design for phone first (portrait), then make sure it also looks good on iPad (more tiles per row).
@@ -65,16 +65,16 @@ I work nights. **My "day" runs from about 5 PM to 10 AM.**
 - **Tab bar** (my ask, Dec 2026): a bar along the top of every screen with Home plus one tab per built module (drawn from `MODULES` in `app.js`, so a new module gets its tab by itself). It scrolls sideways on a phone. The open module's tab glows.
 - Buttons and tiles must be big enough to tap easily (at least 44 by 44 points).
 
-### Starter theme: "Nocturne" (placeholder, I'll redesign it later)
+### Theme: "Cave Wall" (picked by me, Dec 2026)
 
-Picked by Claude for now, since I work nights. Easy to change in `styles.css`.
+Chosen from three samples (Cave Wall, Campfire, Blacklight Glyph) because the old "Nocturne" look felt like any other habit tracker. All values are CSS variables at the top of `styles.css`; the look itself is in the "Cave Wall look" section at the end of it.
 
-- Background: near-black deep navy (`#070A12`), panels slightly lighter (`#0E1424`) and see-through with a soft blur.
-- Main accent: electric teal (`#3CF2C8`) for glows, borders and active tiles.
-- XP and rewards: warm amber (`#FFB547`).
-- Text: soft white (`#E8ECF5`), dimmed text grey-blue (`#7C869E`).
-- Font: the iPhone's built-in system font (no downloads), with a monospace font for numbers like XP and levels.
-- Signature motion: thin glowing lines that slowly drift across the background, and tiles that "power on" one after another when the home screen opens.
+- Background: dark cave rock (`#1F1812`) with a fine stone texture and a warm firelight glow in the top corner that flickers slowly (this replaced the drifting neon lines).
+- Main color: ochre paint (`#E0973F`). Level number: red ochre (`#C4492E`). XP and rewards: pale gold (`#F2C96B`).
+- Text: bone white (`#EFE3CC`), dimmed text faded charcoal (`#A8957B`).
+- Fonts (in `fonts/`, so they work offline): **Caveat Brush** for painted headings, tab names and Ugo's words; **Rubik Dirt** for the big ASCENSION word, level numbers and celebrations; **Work Sans** for everything else.
+- Cards have uneven corners and 2px chalky borders; locked things use dashed borders. Module icons are painted in different colors (ochre, red, bone, leaf green, flower pink).
+- XP on the Ascension banner is shown as tally marks (groups of five) instead of a glowing bar.
 
 ## Modules
 
@@ -280,6 +280,7 @@ ai-os/
   manifest.json      tells iPhone the app's name, icon and colors
   service-worker.js  makes the app work offline
   icons/             app icons for the home screen
+  fonts/             the three theme fonts (saved here so they work offline)
 ```
 
 Each module is one file in `modules/`, and adding a module should mean: create its file, add its tile. Nothing else.
@@ -295,4 +296,4 @@ Each module is one file in `modules/`, and adding a module should mean: create i
 
 ## Open decisions (ask me)
 
-1. My own final theme (I'll design it later; "Nocturne" is a placeholder).
+None right now.
