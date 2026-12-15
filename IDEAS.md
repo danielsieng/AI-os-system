@@ -31,6 +31,38 @@ It shouldn't be possible to predict everything. Rare things make it worth openin
 
 ---
 
+## The why (the missing piece)
+
+Everything above makes the app fun and alive. This is what gives it **meaning**: a clear "why" that every quest, workout and book connects back to. Without it, AI OS is a game; with it, it's a real system for becoming someone. **Probably the most important idea here, so it's worth building early** (it also gives Ugo the companion something real to talk about).
+
+### 1. The vision stone
+- A big carved stone in the **middle of the village** with my creed on it: who I'm becoming and why it matters to me.
+- I write it **in my own words**, never filled in for me. Ugo can ask me a few questions to help me find the words (for example "Who do you want to be in 5 years? Who are you doing this for?"), but the words are mine.
+- Tapping the stone reads it out. It could also show briefly on the boot-up screen when the app opens.
+
+### 2. Every quest points somewhere
+- Each daily quest, epic quest and module links to one line of the vision. The gym isn't just XP, it's "becoming the strong provider."
+- When I tick something, it can show which part of my why it fed ("+15 XP · strong provider").
+- A quest that doesn't link to anything is a hint: maybe it doesn't belong, or maybe the vision is missing something.
+
+### 3. Ugo asks why
+- Now and then, and mostly when I'm slipping, Ugo asks why this mattered to me in the first place, then reminds me of my own answer, in my own words.
+- Not every night: rare enough that it hits.
+- Fits the "React first" principle and Ugo as a companion (idea 2).
+
+### 4. Yearly re-carving
+- Once a year (maybe at New Year or my birthday), the tribe holds a re-carving: I read last year's stone, see what I did that year, and rewrite it as I've grown.
+- Old versions are kept as smaller stones around it, so I can see how my why changed over the years. Fits legacy mode (idea 7) and the "Memory and history" principle.
+
+**Fits with what's built:** the village (`modules/village.js`), quests and epic quests (`modules/quests.js`, `modules/ascension.js`), Ugo's briefing and council in the worker. The vision text is saved on the phone like everything else, and included in the backup.
+
+**Open questions for me:**
+- Should the why be one creed for my whole life, or one line per Ascension phase (Body, Mindset, Money, YouTube)?
+- Should it show every time the app opens, or only in the village?
+- Do I want Ugo to help me write it, or do I write it alone first?
+
+---
+
 ## The ideas
 
 | # | Idea | Priority | Rough size |
