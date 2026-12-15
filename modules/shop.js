@@ -13,11 +13,13 @@ const Shop = {
   },
 
   earned() {
-    return Math.floor(App.xp().all / this.XP_PER_SHELL);
+    // Plus what I won on bets (modules/adventures.js).
+    return Math.floor(App.xp().all / this.XP_PER_SHELL) + Bets.winnings();
   },
 
   spent() {
-    return this.s.bought.reduce((a, b) => a + b.price, 0);
+    // Rewards bought, plus bet stakes and expedition costs.
+    return this.s.bought.reduce((a, b) => a + b.price, 0) + Bets.staked() + Expeditions.spent();
   },
 
   balance() {
@@ -68,6 +70,7 @@ const Shop = {
     document.getElementById("shop-history").innerHTML = hist.length
       ? hist.map((b) => `<div class="hist"><span>${esc(b.name)}</span><span class="dim small mono">−${b.price} · ${Day.label(b.day)}</span></div>`).join("")
       : `<div class="dim small">Nothing bought yet. Earn shells and treat yourself.</div>`;
+    Bets.render();
   },
 
   // Tap Buy once to arm it, again to confirm, so it can't happen by accident.

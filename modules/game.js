@@ -264,6 +264,10 @@ const Game = {
     // Titles from my last 14 nights, and artifacts from real wins.
     if (Titles.check()) changed = true;
     if (Artifacts.check()) changed = true;
+    // The night sky and bets (modules/adventures.js); expeditions come home on their own time.
+    if (Sky.check()) changed = true;
+    if (Bets.check()) changed = true;
+    Expeditions.check();
 
     if (changed) Storage.save(App.data);
     this.checking = false;
@@ -297,7 +301,7 @@ const Game = {
         <b class="mono">Lv ${s.level}</b>
         <span class="bar thin"><i style="width:${s.into}%;background:var(--c)"></i></span>
       </div>`).join("")}</div>`;
-    return Vision.cardHtml() + council + this.journalHtml() + hunt + this.bossHtml() + stats;
+    return Vision.cardHtml() + council + Expeditions.homeHtml() + Bets.homeHtml() + this.journalHtml() + hunt + this.bossHtml() + stats;
   },
 
   // Night journal card: five big buttons, no typing needed.

@@ -150,6 +150,12 @@ const Tribe = {
       weeklyGoals: Ascension.goals().map((g, i) => `${i}: ${g.text}${g.done ? " (done)" : ""}`),
       councilSetsGoalsFor: Ascension.councilWeek() === Game.weekDays()[0] ? "this week" : "next week",
       shells: Shop.balance(),
+      nightSky: { stars: Sky.nights().length, starsPerConstellation: Sky.PER, constellations: Array.from({ length: Math.floor(Sky.nights().length / Sky.PER) }, (_, i) => Sky.name(i)) },
+      bet: (() => {
+        const bet = Bets.current();
+        return bet ? `${bet.target} ${Bets.KINDS[bet.kind].unit} this week (so far ${Bets.progress(bet)}), ${bet.stake} shells staked to win ${bet.stake * 2}` : "No bet this week";
+      })(),
+      expeditions: Object.keys(this.AGENTS).filter((a) => Expeditions.trip(a)).map((a) => `${this.name(a)}: ${Expeditions.statusText(a)}`),
       shopRewards: Shop.s.rewards.map((r) => ({ id: r.id, name: r.name, price: r.price })),
       colognes: Colognes.items.slice(-30).map((c) => ({
         id: c.id, name: c.name, house: c.house || undefined, list: Colognes.STATUS[c.status],
@@ -662,6 +668,7 @@ const Tribe = {
   render() {
     Village.render(document.getElementById("tribe-camp"));
     this.renderStats(true);
+    Sky.render();
     document.getElementById("tribe-wall").innerHTML = Game.wallHtml();
     Artifacts.render();
     this.mount(this.selected, document.getElementById("tribe-chief"));
@@ -688,10 +695,13 @@ const Tribe = {
           ${this.head(a, 54)}
           <span class="member-text">
             <b>${esc(this.name(a))}</b> <span class="label" style="color:var(--c)">${this.AGENTS[a].role}</span>
-            <span class="small dim">${esc(this.status(a))}</span>
+            <span class="small dim">${esc(Expeditions.statusText(a) || this.status(a))}</span>
             <span class="rank mono">${r.name} rank · ${r.xp} XP</span>
             <span class="bar thin"><i style="width:${pct}%;background:var(--c)"></i></span>
-            ${where ? `<button class="link-btn member-go" data-go-agent="${a}">Open ${esc(where.name)} ›</button>` : ""}
+            <span class="member-links">
+              ${where ? `<button class="link-btn member-go" data-go-agent="${a}">Open ${esc(where.name)} ›</button>` : ""}
+              ${a !== "chief" && !Expeditions.trip(a) ? `<button class="link-btn member-go" data-exp="${a}">Send on expedition ›</button>` : ""}
+            </span>
           </span>
         </div>
         <button class="q-edit" data-rename="${a}" aria-label="Rename">✎</button>
@@ -776,6 +786,8 @@ const Tribe = {
     document.getElementById("tribe-members").addEventListener("click", (ev) => {
       const go = ev.target.closest("[data-go-agent]");
       const ren = ev.target.closest("[data-rename]");
+      const exp = ev.target.closest("[data-exp]");
+      if (exp) return Expeditions.open(exp.dataset.exp);
       if (ren) {
         const a = ren.dataset.rename;
         Gym.openText(`Rename your ${this.AGENTS[a].role}`, this.name(a), false, (t) => {

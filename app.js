@@ -156,11 +156,12 @@ const App = {
   },
 
   goWide(view) {
+    const wasSolo = Boolean(this.solo);
     this.solo = this.isSolo(view) ? view : null;
     if (view === "home") view = "ascension"; // a Back button puts epic quests back in the middle
     if (!this.solo && view !== "shop") this.middle = view;
-    // First time on a wide screen: draw all three panels.
-    if (!document.body.classList.contains("wide")) return this.renderWide();
+    // First time on a wide screen, or back from a full-page module: draw all three panels.
+    if (!document.body.classList.contains("wide") || (wasSolo && !this.solo)) return this.renderWide();
     this.layoutWide();
     const el = document.getElementById("view-" + view);
     this.enter(el);
@@ -275,6 +276,13 @@ const App = {
     });
   },
 
+  // After an expedition comes home: redraw the screens that show it.
+  refreshAfterAdventure() {
+    const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
+    if (showing("home")) { document.getElementById("tiles").classList.add("calm"); this.renderHome(); }
+    if (showing("tribe")) Tribe.render();
+  },
+
   // ---------- Pop-ups ----------
 
   openSheet(id) {
@@ -379,6 +387,8 @@ const App = {
     Colognes.init();
     Titles.init();
     Artifacts.init();
+    Bets.init();
+    setInterval(() => Expeditions.check(), 60000); // cavemen come home while the app is open
     this.initBackup();
     Tribe.initSettings();
     Tribe.initScreen();
@@ -392,6 +402,7 @@ const App = {
       else if (e.target.closest("[data-act=journal-note]")) Game.openNote();
       else if (e.target.closest("[data-act=vision]")) Vision.open();
       else if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
+      else if (e.target.closest("[data-act=exp-show]")) Expeditions.show(e.target.closest("[data-act=exp-show]").dataset.id);
       else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);
     });

@@ -63,9 +63,7 @@ const Village = {
   render(el) {
     this.stop();
     const night = this.isNight();
-    const stars = night
-      ? Array.from({ length: 22 }, (_, i) => `<i style="left:${(i * 37) % 100}%;top:${(i * 53) % 38}%;--d:${(i % 5) * 0.7}s"></i>`).join("")
-      : "";
+    const stars = Sky.villageHtml(); // one star for each night I cleared every quest
     el.className = `village ${night ? "night" : "dusk"}`;
     el.innerHTML = `
       <div class="v-stars">${stars}</div>
@@ -277,7 +275,7 @@ const Village = {
     const look = this.LOOK[a];
     const selected = Tribe.selected === a ? " selected" : "";
     return `
-      <button class="villager a-${a}${selected}" data-agent="${a}" style="--c:${Tribe.AGENTS[a].color}" aria-label="Talk to ${esc(Tribe.name(a))}">
+      <button class="villager a-${a}${selected}${Expeditions.trip(a) ? " away" : ""}" data-agent="${a}" style="--c:${Tribe.AGENTS[a].color}" aria-label="Talk to ${esc(Tribe.name(a))}">
         <span class="v-bubble"></span>
         <span class="v-body">
           <span class="v-rock">${this.ROCK}</span>

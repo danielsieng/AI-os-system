@@ -758,3 +758,38 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .toast.show { opacity: 1; }
 }
+
+/* ---------- Night sky, expeditions and bets (modules/adventures.js) ---------- */
+
+.village.dusk .v-stars i { opacity: 0.3; }
+.v-stars i.mine { width: 3px; height: 3px; background: #fff6d8; box-shadow: 0 0 4px #ffe9a8; }
+.sky { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; padding: 14px; margin-bottom: 20px; background: radial-gradient(ellipse at 50% 0%, #17204a, #070a18 80%); border-color: #26305a; }
+.const { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 10px; border-radius: 12px; text-align: center; min-height: 44px; }
+.const svg { width: 100%; height: auto; display: block; }
+.const b { font-size: 14px; color: var(--dim); }
+.const.complete b { color: #fff3c9; }
+.sky-lines line { stroke: #9fb4ff; stroke-width: 0.35; opacity: 0.45; }
+.const.complete .sky-lines line { stroke: #ffe9a8; opacity: 0.7; }
+.sky-stars circle { fill: #fff6d8; filter: drop-shadow(0 0 1.5px #ffe9a8); animation: twinkle 3s ease-in-out infinite alternate; animation-delay: var(--d); }
+.sky-note { grid-column: 1 / -1; margin: 0; text-align: center; }
+.member-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.villager.away { display: none; }
+.adv-sheet .adv-actions { flex-direction: column; }
+.adv-sheet .adv-actions .btn { width: 100%; }
+.adv-title { margin: 4px 0 6px; font-size: 20px; }
+.exp-head { display: flex; align-items: center; gap: 12px; }
+.exp-report { white-space: pre-wrap; line-height: 1.45; }
+.exp-finds { margin: 0; padding-left: 18px; color: var(--accent); font-size: 14px; line-height: 1.5; }
+.exp-card, .bet-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; margin-bottom: 12px; text-align: left; }
+.exp-card > span, .bet-card { flex-direction: column; align-items: stretch; gap: 4px; }
+.exp-card > span { display: flex; }
+.exp-card { border-color: color-mix(in srgb, var(--c) 50%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 18%, transparent); }
+.bet-card { border-color: rgba(255, 181, 71, 0.4); }
+.bet { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.bet .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bet .chip.on { background: var(--xp); color: #120a04; font-weight: 700; }
+.bet-target { display: flex; align-items: center; gap: 12px; }
+.bet-target b { font-size: 24px; color: var(--xp); min-width: 44px; text-align: center; }
+.bet-line { display: flex; justify-content: space-between; align-items: baseline; }
+.bet .bar i, .bet-card .bar i { background: var(--xp); }
+.bet .small { margin: 0; }

@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 8,
+  VERSION: 9,
 
   // What a brand-new app starts with.
   fresh() {
@@ -155,6 +155,13 @@ const Storage = {
     if (data.version < 8) {
       if (!data.colognes) data.colognes = { items: [] };
       data.version = 8;
+    }
+    // Version 8 -> 9: the night sky, expeditions and bets (modules/adventures.js).
+    if (data.version < 9) {
+      if (!data.sky) data.sky = { names: {}, done: 0, seeded: false };
+      if (!data.expeditions) data.expeditions = { trips: [] };
+      if (!data.bets) data.bets = { items: [] };
+      data.version = 9;
     }
     if (!data.tribe.names.scent) data.tribe.names.scent = "Snuk";
     return data;

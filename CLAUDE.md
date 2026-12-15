@@ -174,6 +174,11 @@ I asked for all of these:
 - **Extras:** little sounds when ticking things and on celebrations (off switch in Settings & backup), and the whole tribe dances on the Daily Quest Complete screen.
 - **Night journal** (my idea, Dec 2026): a home card with five big buttons, energy 1 (Drained) to 5 (Fired up), no typing needed, plus an optional short note. +5 Mindset XP once a night. Little bars show the week's energy. Ugo sees the last 14 nights and uses them at the council.
 - **Monthly boss** (my idea, Dec 2026): a horned cave bear each calendar month (by my 4 PM day). Only epic quest steps hurt it: each week of the month where I finish at least one step lands a strike (weekly goals don't count). 3 strikes wins +300 XP (30 shells), a "Falls!" celebration and a horned-skull trophy in the village. Tapping the card opens epic quests.
+- **Night sky, expeditions and bets** (my picks, Dec 2026, `modules/adventures.js`):
+  - **Night sky:** every fully cleared night is a star (in the village sky and in a Night sky section on the Tribe screen). 30 stars make a constellation, drawn with lines that grow star by star; brighter stars were bigger nights. A finished one gets a celebration and a starter name; tap it to rename.
+  - **Expeditions:** send any caveman but Ugo out for shells (short trip 6 h / 10 shells / 1 find, long trip 24 h / 25 shells / 2 finds), from his card on the Tribe screen. He's gone from the village while away. When he's back (checked every minute and after saves; needs the server), he runs his order with his own tools (Snuk saves colognes, Mook adds books; the others only describe) and a home card shows his report. Risky actions are always denied on a trip.
+  - **Bets:** in the Shell Shop, bet 10 / 25 / 50 shells on gym nights, cleared nights, journal nights or pages read, counted from the night I bet to Sunday. One bet at a time. Reach it and it pays double at once; miss it and Ugo keeps the stake. A home card shows a running bet.
+  - Shells: stakes and trips count as spent, bet wins count as earned (`Shop.earned` / `Shop.spent`). Saved data: `data.sky` { names, done, seeded }, `data.expeditions.trips`, `data.bets.items` (data version 9).
 - Saved data: `data.game` (hunts, bosses, badges, sound, briefing), per day `log[day].journal` ({energy, note, xp}) and `log[day].boss`, `data.library`, and per day `log[day].read` and `log[day].hunt`.
 
 ## The why: vision stone, titles and artifacts (built Dec 2026)
@@ -262,6 +267,7 @@ ai-os/
     library.js       Library module (books, reading log, notes)
     colognes.js      Cologne Shop (niche colognes researched by Snuk)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
+    adventures.js    the night sky, expeditions and bets
     vision.js        the vision stone (my why) and titles
     artifacts.js     the trophy cave: artifacts crafted from my real wins
     shop.js          the Shell Shop (real-life rewards)

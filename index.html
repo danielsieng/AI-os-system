@@ -153,6 +153,7 @@
     <section class="panel shop-balance" id="shop-balance"></section>
     <div class="section-title">Rewards</div>
     <div class="shop-list" id="shop-list"></div>
+    <div id="shop-bet"></div>
     <div class="section-title">Bought</div>
     <section class="panel shop-history" id="shop-history"></section>
   </main>
@@ -199,6 +200,7 @@
     <section class="camp" id="tribe-camp"></section>
     <section class="members" id="tribe-members"></section>
     <div id="tribe-chief"></div>
+    <section id="tribe-sky"></section>
     <section id="tribe-wall"></section>
     <section id="tribe-cave"></section>
   </main>
@@ -447,6 +449,14 @@
   </div>
 
   <!-- Trophy cave: one artifact up close -->
+  <!-- Pop-up for the night sky, expeditions and bets (modules/adventures.js) -->
+  <div class="sheet-wrap hidden" id="adv-sheet">
+    <div class="sheet panel adv-sheet">
+      <div id="adv-body"></div>
+      <div class="sheet-actions adv-actions" id="adv-actions"></div>
+    </div>
+  </div>
+
   <div class="sheet-wrap hidden" id="artifact-sheet">
     <div class="sheet panel art-sheet">
       <div id="art-body"></div>
@@ -527,6 +537,7 @@
   <script src="modules/vision.js"></script>
   <script src="modules/artifacts.js"></script>
   <script src="modules/game.js"></script>
+  <script src="modules/adventures.js"></script>
   <script src="modules/tribe.js"></script>
   <script src="modules/village.js"></script>
   <script src="app.js"></script>
