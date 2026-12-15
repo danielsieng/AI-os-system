@@ -8,8 +8,12 @@ Ideas picked by me in Dec 2026 to take AI OS beyond a habit tracker, so it feels
 | 2 | Ugo as a real companion | **Yes** | Big |
 | 3 | Predictions | **Yes** | Medium |
 | 4 | Story mode | Maybe | Medium |
+| 5 | Seasons | **Yes** | Medium |
+| 6 | Rival tribe | Interested | Medium |
 
-Suggested order: **1 → 3 → 2 → 4.** The living world uses only data I already have. Predictions need a few weeks of data, so building them early lets data pile up. The companion uses the predictions, so it comes after them.
+(Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
+
+Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the living world, since both change how the village looks. The rival tribe can come any time after that. The living world uses only data I already have. Predictions need a few weeks of data, so building them early lets data pile up. The companion uses the predictions, so it comes after them.
 
 ---
 
@@ -91,6 +95,44 @@ Suggested order: **1 → 3 → 2 → 4.** The living world uses only data I alre
 **Open questions for me:**
 - Story told about "Daniel" or about a caveman version of me (with a name I pick)?
 - Funny, epic, or a mix?
+
+---
+
+## 5. Seasons
+
+**The idea:** the world runs on real seasons (winter, spring, summer, fall), so the app changes over the year and never feels the same for long.
+
+**What it could look like:**
+- **The village changes with the season:** snow on the huts and frozen river in winter, blossoms in spring, long sunsets in summer, falling leaves in fall.
+- **Season quests:** a few special quests and an epic goal that only show up that season (winter: "Iron winter", a lifting push; spring: a fresh-start challenge).
+- **Season beasts:** the weekly hunt beast changes with the season (a frost mammoth in winter, and so on), and winter hunts are a bit tougher.
+- **Season badge and recap:** at the end of each season, Ugo gives a recap (XP earned, PRs, books, best streak) and I earn a badge for that season that stays on the cave wall forever.
+- **Season shells bonus:** maybe a small bonus in the Shell Shop for finishing a season's challenge.
+
+**Fits with what's built:** village drawing in `modules/village.js`, the hunt and badges in `modules/game.js`, epic quests in `modules/ascension.js`. The recap can join the council or briefing call (no extra server work).
+
+**Open questions for me:**
+- Real calendar seasons (winter starts Dec 21), or my own 3-month "seasons" that start whenever I want?
+- Should season quests count toward my daily streak, or be bonus only?
+
+---
+
+## 6. Rival tribe (interested)
+
+**The idea:** an AI rival tribe that levels up at a steady pace on its own. I have to keep up, or they get ahead and raid my village.
+
+**What it could look like:**
+- **A rival chief** with a name and face (original, drawn like my cavemen), shown on the home screen with his level next to mine.
+- **Steady pace:** the rival earns about the XP I'd earn on a solid week, a little each night. Slack off and he pulls ahead; push hard and I leave him behind.
+- **Raids:** if he gets well ahead, he raids, stealing a few shells or knocking over a village decoration until I win it back by catching up. **Never takes real progress** (XP, levels, badges).
+- **Taunts:** short trash talk from the rival chief when I'm behind, and grumbling when I'm ahead.
+- **Seasons tie-in:** a new rival tribe each season, a little stronger than the last.
+
+**Fits with what's built:** XP totals from `app.js`, shells from `modules/shop.js`, the village. The rival's pace is simple math on the phone, **no AI needed**. Taunts could be pre-written, or come from Ugo's briefing call.
+
+**Open questions for me:**
+- Should raids cost shells, or only be for show?
+- How fast should the rival be? (Match my average, or a bit above it to push me?)
 
 ---
 

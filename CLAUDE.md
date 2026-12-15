@@ -12,7 +12,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
 - **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
 - Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
-- **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, and maybe story mode. Details in `IDEAS.md`.
+- **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
 
