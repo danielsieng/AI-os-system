@@ -81,6 +81,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 12 | Titles | **Built** (Dec 2026) | Small |
 | 13 | Procrastination help | **Yes** | Medium |
 | 14 | A smarter brain | **Yes** | Big |
+| 15 | AI voice assistant | Just an idea for now | Medium |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -382,6 +383,24 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - Should Ugo always explain his reasoning, or only when I ask "why"?
 - How much am I OK spending per month for a smarter Ugo?
+
+---
+
+## 15. AI voice assistant (just an idea for now)
+
+**The idea:** an AI voice inspired by Ultron, in its own room. I talk to it and it talks back in a cold, menacing voice.
+
+**Notes from talking it over with Claude (nothing decided):**
+- **Inspired by, not a copy:** its own name, look and voice, like everything else in AI OS.
+- **Voice:** ElevenLabs could do the speaking (it has a small free plan; more use costs money). The phone's built-in voice is the free backup.
+- **Listening:** a tap-to-talk button, plus a text box in case speech recognition doesn't work well in the iPhone home screen app. Needs testing on my phone.
+
+**Fits with what's built:** a new module with its own tab, and the Tribe's server (`server/coach-worker.js`) for the brain. An ElevenLabs key would live only in Cloudflare, never in the app or this repository.
+
+**Open questions for me:**
+- What is it called?
+- Should the room fit the cave world, or look futuristic?
+- Is paying for a better voice worth it?
 
 ---
 
