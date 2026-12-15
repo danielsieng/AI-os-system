@@ -41,6 +41,10 @@ It shouldn't be possible to predict everything. Rare things make it worth openin
 | 4 | Story mode | Maybe | Medium |
 | 5 | Seasons | **Yes** | Medium |
 | 6 | Rival tribe | Interested | Medium |
+| 7 | Legacy mode | Interested | Small |
+| 8 | Tribe grows with real skills | Interested | Medium |
+| 9 | Night ritual | Interested | Medium |
+| 10 | Artifacts | Interested | Medium |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -164,6 +168,73 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - Should raids cost shells, or only be for show?
 - How fast should the rival be? (Match my average, or a bit above it to push me?)
+
+---
+
+## 7. Legacy mode (interested)
+
+**The idea:** my past self leaves notes for my future self, and Ugo brings each one back at the right time.
+
+**What it could look like:**
+- A "message to future me" button. I write a short note and pick when it comes back: 1 month, 6 months or 1 year.
+- On that night, Ugo opens the app with it: "One year ago, you told the tribe..." next to what has changed since (level then and now, best lifts, books read).
+- Ugo can also bring back old journal notes on his own ("A year ago tonight you wrote...").
+- Notes become stones in a "memory circle" in the village, glowing when one is about to come back.
+
+**Fits with what's built:** journal notes already saved per day, Ugo's nightly briefing. Saved on the phone, no AI needed to bring a note back. Principles: memory and history, surprise.
+
+**Open questions for me:**
+- Can I read a sealed note before its time, or is it locked?
+
+---
+
+## 8. Tribe grows with real skills (interested)
+
+**The idea:** the tribe's size shows how I've actually grown as a person, not just which modules exist.
+
+**What it could look like:**
+- A new caveman only joins when I pick up a real new skill or habit and keep it up (for example 30 nights of reading, my first 4 weeks of steady gym, starting the YouTube channel).
+- Each one arrives with a small "joining" ceremony and gets a hut and a role tied to that skill.
+- If I drop a skill for a long time, that caveman goes "out hunting" (away from the village) until I pick it back up. He never leaves for good.
+
+**Fits with what's built:** the tribe and village (`modules/tribe.js`, `modules/village.js`), the rule that every module gets its own caveman. Needs care: right now cavemen are tied to modules. **Ask me how the two rules should work together before building.** Principles: memory and history, react first.
+
+**Open questions for me:**
+- Which skills count, and who decides: me, or Ugo suggests and I approve?
+
+---
+
+## 9. Night ritual (interested)
+
+**The idea:** the village lives on my night-shift clock, and the start and end of my night become small rituals.
+
+**What it could look like:**
+- **Waking up (around 5 PM):** the village wakes with me: the fire gets lit, the cavemen stretch, Ugo gives the briefing. One "light the fire" tap starts my night.
+- **End of shift (around 10 AM):** a fire-circle wind-down. The tribe sits around the fire, I see the night's wins, log my journal energy, and the village goes to sleep with me.
+- The sky in the village follows my day, not the real clock: dusk when I wake, deep night mid-shift, dawn when I wind down.
+- If I open the app during my sleep time, the village is asleep and someone whispers "go back to sleep".
+
+**Fits with what's built:** the 4 PM day reset in `day.js`, the journal, the briefing, the village. No server needed. Principles: real life, react first.
+
+**Open questions for me:**
+- What time do I usually start my wind-down? (So the sky and ritual line up.)
+
+---
+
+## 10. Artifacts (interested)
+
+**The idea:** real wins get crafted into one-of-a-kind objects that I can collect and look at, like a museum of my life.
+
+**What it could look like:**
+- Examples: a spear for my first 225 lb bench, a carved scroll for every finished book, a fang necklace for a 30-night streak, a stone axe for finishing an epic quest.
+- Each artifact has its own drawing, the date I earned it, and a short line about how (e.g. "Bench 225 lb, Dec 14 2026, Push night").
+- A **trophy cave** to walk into and tap each artifact to look at it up close.
+- Rare artifacts for rare things (a golden one for a full season with no broken streak).
+
+**Fits with what's built:** badges and trophies in `modules/game.js`, gym personal bests in `modules/gym.js`, books in `modules/library.js`. Different from badges: badges are the same for everyone; artifacts carry my real numbers, dates and story. Principles: memory and history, surprise.
+
+**Open questions for me:**
+- Should artifacts replace the badges on the cave wall, or live next to them?
 
 ---
 
