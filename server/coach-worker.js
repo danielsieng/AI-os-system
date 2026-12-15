@@ -5,7 +5,7 @@
 //   ANTHROPIC_API_KEY  your Claude API key
 //   APP_PASSCODE       the password the app sends, so strangers can't use your credits
 //
-// The app sends:  { agent: "chief" | "quests" | "gym", names, context, messages }
+// The app sends:  { agent, names, context (briefing only), messages, brief }
 // The server answers with Claude's reply: { content, stop_reason }
 // When Claude wants to act (tick a quest, start a workout...), the reply contains
 // "tool_use" blocks. The APP runs those actions on the phone (asking Daniel first
@@ -237,7 +237,13 @@ export default {
     };
     // A briefing is a plain answer: no tools, short.
     const brief = input.brief === true;
-    const context = String(input.context || "").slice(0, 12000);
+    // In a chat the app puts fresh data inside the messages (<app_data> tags),
+    // so this prompt stays the same for the whole chat. Claude refuses a chat
+    // whose system prompt changed under its earlier hidden "thinking".
+    const context = String(input.context || "").slice(0, 30000);
+    const dataNote = context
+      ? `Daniel's app data right now (JSON):\n${context}`
+      : "Daniel's app data (JSON) comes inside <app_data> tags in the messages. The newest one is the current state.";
 
     // Ask Claude. A web search can pause a long turn ("pause_turn"); then we
     // send the paused reply back so Claude carries on, up to 3 times, and join
@@ -257,7 +263,7 @@ export default {
           body: JSON.stringify({
             model: MODEL,
             max_tokens: 4000,
-            system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\nDaniel's app data right now (JSON):\n${context}`,
+            system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\n${dataNote}`,
             ...(brief ? {} : { tools: TOOLS[agent] }),
             messages: content.length ? [...messages, { role: "assistant", content }] : messages,
             output_config: { effort: "low" },

@@ -171,12 +171,22 @@ const Tribe = {
 
   // ---------- Talking to the server ----------
 
+  // Fresh app data, added to each message the app sends in a chat. Claude
+  // refuses a chat whose earlier part changed (its hidden "thinking" is tied to
+  // it), so new data is always added at the end instead of rewriting the start.
+  dataBlock() {
+    return { type: "text", text: `<app_data>\n${this.context()}\n</app_data>` };
+  },
+
   // brief = true asks for a plain answer with no actions (Ugo's briefing).
   async call(agent, messages, brief = false) {
     const res = await fetch(App.data.coach.url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Coach-Pass": App.data.coach.passcode },
-      body: JSON.stringify({ agent, names: App.data.tribe.names, context: this.context(), messages, brief }),
+      // Chats carry the app data inside their messages (see dataBlock), so the
+      // server's system prompt stays the same all chat long. Only the one-shot
+      // briefing sends it separately.
+      body: JSON.stringify({ agent, names: App.data.tribe.names, context: brief ? this.context() : "", messages, brief }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
@@ -209,7 +219,7 @@ const Tribe = {
         const out = await this.act(agent, use, show);
         results.push({ type: "tool_result", tool_use_id: use.id, content: out.text, ...(out.error ? { is_error: true } : {}) });
       }
-      api.push({ role: "user", content: results });
+      api.push({ role: "user", content: [...results, this.dataBlock()] });
     }
     show({ kind: "note", text: "Stopped after many actions. Ask again to continue." });
     return lastText;
@@ -509,7 +519,7 @@ const Tribe = {
     async ask_agent({ agent, task }, show) {
       if (!this.AGENTS[agent] || agent === "chief") throw new Error("Unknown tribe member");
       show({ kind: "order", agent, text: task });
-      const api = [{ role: "user", content: `Order from Chief ${this.name("chief")}: ${task}` }];
+      const api = [{ role: "user", content: [this.dataBlock(), { type: "text", text: `Order from Chief ${this.name("chief")}: ${task}` }] }];
       const report = await this.run(agent, api, show);
       return report || "Done.";
     },
@@ -522,7 +532,7 @@ const Tribe = {
     if (!text || this.busy[agent]) return;
     const chat = this.chat(agent);
     chat.view.push({ kind: "user", text });
-    chat.api.push({ role: "user", content: text });
+    chat.api.push({ role: "user", content: [this.dataBlock(), { type: "text", text }] });
     this.busy[agent] = true;
     this.refresh(agent);
     Village.thinking(agent, true);

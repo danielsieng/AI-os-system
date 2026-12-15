@@ -2,7 +2,7 @@
 // Keeps a copy of the app's files on the phone so it opens with no internet.
 // When you change any file, bump VERSION so phones fetch the new files.
 
-const VERSION = "aios-v14";
+const VERSION = "aios-v15";
 const FILES = [
   "./",
   "index.html",
