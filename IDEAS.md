@@ -78,6 +78,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 9 | Night ritual | Interested | Medium |
 | 10 | Artifacts | Interested | Medium |
 | 11 | Mortality clock | Interested | Small |
+| 12 | Titles | **Yes** | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -287,6 +288,26 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - Count weekends, summers, full moons, or let me pick?
 - Show it on the home screen, or only as the stone in the village?
+
+---
+
+## 12. Titles
+
+**The idea:** instead of only "Level 12", I carry a **title** that says who I'm becoming, earned from what I actually do. Titles only work if they mean something, so they follow my real recent behavior.
+
+**What it could look like:**
+- Titles per area, for example: **Iron Hunter** (gym streak), **Keeper of Scrolls** (reading), **Fire Walker** (long quest streak), **Night Warden** (journal every night), **Stone Mind** (epic quest steps).
+- Shown next to my name and level on the Ascension banner, and Ugo and the cavemen call me by it.
+- **Titles follow the last few weeks:** if I keep it up, the title stays or levels up (Iron Hunter, then Iron Chief). If I slack off, it slowly fades back toward plain **"Wanderer"**. Earning it back is always possible.
+- Titles I've held are kept in a list (like the cave wall), so the history stays even when the current one changes.
+- I can pick which of my earned titles to show.
+- **Ties to the why:** each title can link to a line of my vision stone, so it tells me who I'm becoming, not just my points.
+
+**Fits with what's built:** RPG stats and badges in `modules/game.js`, gym, library and journal data per day, the Ascension banner in `app.js`. Simple counting on the phone, no AI needed. Principles: memory and history, react first.
+
+**Open questions for me:**
+- Do I name the titles myself, or does Claude suggest a starter list for me to pick from?
+- How fast should a title fade after I slack off? (1 week, 2 weeks, a month?)
 
 ---
 
