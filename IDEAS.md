@@ -79,6 +79,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 10 | Artifacts | Interested | Medium |
 | 11 | Mortality clock | Interested | Small |
 | 12 | Titles | **Yes** | Small |
+| 13 | Procrastination help | **Yes** | Medium |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -308,6 +309,41 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - Do I name the titles myself, or does Claude suggest a starter list for me to pick from?
 - How fast should a title fade after I slack off? (1 week, 2 weeks, a month?)
+
+---
+
+## 13. Procrastination help
+
+**The idea:** a set of tools for the moments when I know what to do but can't make myself start. The hardest part is usually starting, so everything here makes starting tiny.
+
+### 1. Two-minute spark
+- When I'm stuck, I tap **"Light a spark"** on a quest or task and commit to just **two minutes**.
+- A small flame burns for two minutes. When it ends, I can stop with no guilt, or keep going (and the flame grows into a fire).
+- Small XP for lighting a spark at all, since starting is the win.
+
+### 2. Ugo breaks it down
+- I tell Ugo what I'm avoiding ("editing my YouTube video", "cleaning my room").
+- He splits it into **tiny first steps**, the first one almost too easy ("just open the file", "pick up 5 things").
+- The steps show as a short checklist, and I can tick them one at a time.
+
+### 3. The shadow beast
+- Tasks I keep putting off (moved or skipped 3+ times) feed a **shadow creature** that slowly grows at the edge of the village.
+- Finishing even **part** of an avoided task shrinks it. Clearing them all makes it flee.
+- It never takes anything away, it just sits there, getting bigger, as a visible reminder. Fits the living world (idea 1).
+
+### 4. Why check
+- When I'm stalling on something, Ugo shows me the line on my **vision stone** that this task connects to.
+- "This is for: becoming the strong provider." Fits the why section.
+
+### 5. Rescue mode
+- If I open the app and don't tap anything for a while (or tap "I'm stuck"), the screen clears down to **just one small thing** to do right now, not the whole list.
+- After that one thing is done, it offers the next small one, or lets me go.
+
+**Fits with what's built:** quests (`modules/quests.js`), epic quest steps (`modules/ascension.js`), Ugo and his tools in `modules/tribe.js` and the worker, the village. Spark, shadow beast and rescue mode need no AI; "Ugo breaks it down" uses a normal Ugo chat. Principles: react first, surprise.
+
+**Open questions for me:**
+- How should I add tasks I'm avoiding? (A new "avoiding" list, or mark any quest or epic step as "stuck"?)
+- How long before rescue mode kicks in, or only when I tap "I'm stuck"?
 
 ---
 
