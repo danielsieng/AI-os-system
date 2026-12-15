@@ -45,6 +45,7 @@ It shouldn't be possible to predict everything. Rare things make it worth openin
 | 8 | Tribe grows with real skills | Interested | Medium |
 | 9 | Night ritual | Interested | Medium |
 | 10 | Artifacts | Interested | Medium |
+| 11 | Mortality clock | Interested | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -235,6 +236,25 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 
 **Open questions for me:**
 - Should artifacts replace the badges on the cave wall, or live next to them?
+
+---
+
+## 11. Mortality clock (interested)
+
+**The idea:** a quiet reminder that time is limited, borrowed from the Stoics' *memento mori* ("remember you will die"). Not meant to be grim: it makes every week feel like it counts, so skipping the gym or doom-scrolling feels a little less free.
+
+**What it could look like:**
+- I enter my birth year once. The app estimates how many **weekends, summers or full moons** I might have left, using an average lifespan. Rough, not a prediction.
+- In the village it's a **carved stone** near the fire that loses one notch every week (on my 4 PM day, at the Monday week change).
+- Tapping the stone shows the count and one short line, like "This weekend is one of about 2,600. Make it a good one."
+- Ugo can mention it now and then in the Monday recap, never every night.
+- **Easy off switch** in Settings & backup, and it starts **off** until I turn it on, since some people find it heavy.
+
+**Fits with what's built:** the village, the week logic in `day.js` and `modules/game.js`, Settings & backup. Simple math on the phone, no AI or server needed. Principles: real life, memory and history.
+
+**Open questions for me:**
+- Count weekends, summers, full moons, or let me pick?
+- Show it on the home screen, or only as the stone in the village?
 
 ---
 
