@@ -760,6 +760,8 @@ const Tribe = {
       const v = ev.target.closest(".villager");
       if (v) this.select(v.dataset.agent);
       else if (ev.target.closest("[data-act=vision]")) Vision.open();
+      else if (ev.target.closest("[data-act=paintings]")) App.toast(Village.paintingsText());
+      else if (ev.target.closest("[data-act=market]")) App.go("shop");
     });
     document.getElementById("tribe-members").addEventListener("click", (ev) => {
       const go = ev.target.closest("[data-go-agent]");

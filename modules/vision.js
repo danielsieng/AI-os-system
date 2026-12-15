@@ -86,7 +86,7 @@ const Vision = {
   villageHtml() {
     const old = this.v.history.slice(-3).map((_, i) =>
       `<span class="vstone-old" style="--i:${i}">${this.stoneSvg(false, true)}</span>`).join("");
-    return `<button class="prop vstone${this.isEmpty() ? " blank" : ""}" data-act="vision" style="left:27%;top:87%" aria-label="Vision stone">
+    return `<button class="prop vstone${this.isEmpty() ? " blank" : ""}" data-act="vision" style="left:27%;top:${Village.Y(87)}%" aria-label="Vision stone">
       ${old}<span class="vstone-main">${this.stoneSvg(this.isEmpty())}</span></button>`;
   },
 

@@ -25,6 +25,16 @@ const Village = {
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
   SPEED: 10, // % of the scene per second (a slow caveman stroll)
 
+  // The village used to be a short 4:3 scene. Now it's taller, with the old
+  // camp in the upper part and a river and meadow in front. All the old spots
+  // are still written in the old numbers; Y() turns them into the new scene.
+  Y(y) {
+    return 6 + y * 0.74;
+  },
+
+  // Tribe folk who move in as my level grows: [level, id, name].
+  NEWCOMERS: [[1, "kids", "Kids by the fire"], [2, "wolf", "Wolf pup"], [3, "fisher", "Fisher"], [5, "weaver", "Hide weaver"], [8, "farm", "Root farmer"], [12, "family", "A new family hut"]],
+
   // Short things each caveman mumbles when nothing is going on.
   LINES: {
     chief: ["Tribe strong tonight.", "Fire warm. Good night for work.", "Me watch over all."],
@@ -73,9 +83,10 @@ const Village = {
       ${this.place("hut scent-hut", 91, 47, this.HUTS.scent)}
       ${this.place("prop incense", 84, 58, this.HUTS.incense)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
+      ${this.worldHtml()}
       ${this.growthHtml()}
       ${Vision.villageHtml()}
-      <div class="fire v-fire${App.level().level >= 20 ? " big" : ""}" style="left:${this.FIRE[0]}%;top:${this.FIRE[1]}%" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="fire v-fire${App.level().level >= 20 ? " big" : ""}" style="left:${this.FIRE[0]}%;top:${this.Y(this.FIRE[1])}%" aria-hidden="true"><i></i><i></i><i></i></div>
       ${Object.keys(Tribe.AGENTS).map((a) => this.villagerHtml(a)).join("")}
       <p class="v-hint">${Tribe.enabled() ? "Tap a caveman to talk" : "The tribe is asleep"}</p>`;
 
@@ -85,6 +96,8 @@ const Village = {
       this.v[a] = { el: vEl, x: 0, y: 0, timer: null, hold: 0 };
       this.put(a, this.SPOTS[a].home);
     }
+    this.wolf = el.querySelector(".v-wolf");
+    this.follow(0);
     this.start();
   },
 
@@ -109,8 +122,8 @@ const Village = {
     const best = Game.bestStreak();
     const lv = App.level().level;
     let html = "";
-    if (lv >= 5) html += this.place("prop fence", 50, 45, this.HUTS.fence);
-    if (lv >= 10) html += this.place("prop bunting", 50, 40, this.HUTS.bunting);
+    if (lv >= 5) html += this.place("prop fence", 62, 45, this.HUTS.fence);
+    if (lv >= 10) html += this.place("prop bunting", 62, 40, this.HUTS.bunting);
     if (best >= 3) html += this.place("prop torch", 38, 84, this.HUTS.torch) + this.place("prop torch", 62, 84, this.HUTS.torch);
     if (best >= 7) html += this.place("prop totem", 93, 86, this.HUTS.totem);
     if (best >= 14) html += this.place("prop statue", 7, 88, Game.BEAST_SVG);
@@ -125,20 +138,109 @@ const Village = {
 
     // Hunt trophies on a rack, and this week's beast at the edge of the woods.
     const won = Game.g.hunts.length;
-    if (won) html += `<div class="prop trophies" style="left:22%;top:90%;width:${3 + Math.min(won, 5) * 2.4}%">${this.trophySvg(Math.min(won, 5))}</div>`;
+    if (won) html += `<div class="prop trophies" style="left:22%;top:${this.Y(90)}%;width:${3 + Math.min(won, 5) * 2.4}%">${this.trophySvg(Math.min(won, 5))}</div>`;
     // Monthly boss trophies: a horned skull on a pole for each boss beaten.
     const bosses = Game.g.bosses.length;
-    if (bosses) html += `<div class="prop trophies" style="left:80%;top:93%;width:${3 + Math.min(bosses, 4) * 2.6}%">${this.bossTrophySvg(Math.min(bosses, 4))}</div>`;
+    if (bosses) html += `<div class="prop trophies" style="left:80%;top:${this.Y(93)}%;width:${3 + Math.min(bosses, 4) * 2.6}%">${this.bossTrophySvg(Math.min(bosses, 4))}</div>`;
     const h = Game.hunt();
     if (!h.won) {
-      html += `<div class="prop beast" style="left:9%;top:48%">${Game.BEAST_SVG}
+      html += `<div class="prop beast" style="left:90%;top:99%">${Game.BEAST_SVG}
         <span class="beast-hp"><i style="width:${100 - (h.dmg / h.hp) * 100}%"></i></span></div>`;
     }
 
     // Label: village size and the next thing to unlock.
     const next = this.UNLOCKS.find(([n]) => best < n);
-    html += `<div class="v-tier"><span class="v-tier-main"><b>${this.tier()}</b> · Lv ${lv}</span>${next ? `<span>Next: ${next[1]} at ${next[0]}-day streak</span>` : ""}</div>`;
+    const newcomer = this.NEWCOMERS.find(([n]) => lv < n);
+    html += `<div class="v-tier"><span class="v-tier-main"><b>${this.tier()}</b> · Lv ${lv}</span>${next ? `<span>Next: ${next[1]} at ${next[0]}-day streak</span>` : ""}${newcomer ? `<span>Moving in at Lv ${newcomer[0]}: ${newcomer[2]}</span>` : ""}</div>`;
     return html;
+  },
+
+  // ---------- The wider world: cave wall, river, tower, market, tribe folk ----------
+
+  worldHtml() {
+    const lv = App.level().level;
+    const has = (id) => this.NEWCOMERS.some(([n, x]) => x === id && lv >= n);
+    const h = new Date().getHours();
+    const onShift = h >= 17 || h < 10; // my night shift: the watch lantern burns
+    let html = "";
+    html += `<button class="v-paintings" data-act="paintings" aria-label="Cave paintings">${this.paintingsSvg()}</button>`;
+    html += this.at("prop v-bridge", 50, 93, this.HUTS.bridge);
+    html += this.at(`prop v-tower${onShift ? " lit" : ""}`, 95, 82, this.HUTS.tower);
+    html += `<button class="prop v-stall" data-act="market" style="left:13%;top:83%" aria-label="Shell market">${this.stallSvg()}</button>`;
+    if (has("kids")) html += `<div class="v-kids" style="top:${this.Y(91)}%" aria-hidden="true"><span class="kid k1">${this.folk("#c48a5e", "#3a2718", "#7a5a3a", true)}</span><span class="kid k2">${this.folk("#a86a43", "#2a1d14", "#4f6b3a", true)}</span></div>`;
+    if (has("wolf")) html += `<div class="prop v-wolf" aria-hidden="true">${this.HUTS.wolf}</div>`;
+    if (has("fisher")) html += this.at("prop v-fisher", 75, 98, this.HUTS.fisher);
+    if (has("weaver")) html += this.at("prop v-weaver", 31, 81, this.HUTS.rack + `<span class="weaver">${this.folk("#b9784c", "#5a4030", "#8a6a48")}</span>`);
+    if (has("farm")) html += this.at("prop v-farm", 15, 99.5, this.HUTS.farm);
+    if (has("family")) html += this.at("hut v-family", 72, 83, this.HUTS.family);
+    return html;
+  },
+
+  // A small tribe person (not an agent): skin, hair, tunic colors.
+  folk(skin, hair, fur, small = false) {
+    return `<svg viewBox="0 0 20 30" aria-hidden="true">
+      <rect x="6.5" y="19" width="3" height="9" rx="1.4" fill="${skin}"/><rect x="10.5" y="19" width="3" height="9" rx="1.4" fill="${skin}"/>
+      <path d="M4 12h12l1.5 9-2.5-1.5-2 2-2-2-2 2-2-2-2.5 1.5z" fill="${fur}"/>
+      <circle cx="10" cy="${small ? 8 : 7}" r="${small ? 5.4 : 5}" fill="${skin}"/>
+      <path d="M4.6 7c0-4 2.6-6 5.4-6s5.4 2 5.4 6c-1.6-2-3.4-2.6-5.4-2.6S6.2 5 4.6 7z" fill="${hair}"/>
+      <circle cx="8.2" cy="${small ? 8.4 : 7.4}" r="0.8" fill="#120c07"/><circle cx="11.8" cy="${small ? 8.4 : 7.4}" r="0.8" fill="#120c07"/></svg>`;
+  },
+
+  // The cave wall paints my real story: a hand print for every 5 levels, a
+  // mammoth for each hunt won, a lifter for every 5 workouts, a bear for each
+  // monthly boss, a scroll for each book finished.
+  paintingsCount() {
+    return {
+      hands: Math.min(3, 1 + Math.floor(App.level().level / 5)),
+      hunts: Math.min(4, Game.g.hunts.length),
+      lifts: Math.min(4, Math.floor(App.data.gym.workouts.length / 5)),
+      bosses: Math.min(3, Game.g.bosses.length),
+      books: Math.min(3, App.data.library.books.filter((b) => b.status === "done").length),
+    };
+  },
+
+  paintingsSvg() {
+    const c = this.paintingsCount();
+    const G = {
+      hand: `<path d="M8 19v-6l-3-4M8 13V4M10.5 13V2.5M13 13.5V3.5M15 14.5l2.5-5M8 19c3 1 6 0 7-4.5" stroke-width="1.8"/>`,
+      mammoth: `<path d="M3 14c0-5 4-8 8-8s7 3 7 7v6M6 13v6M14 14v5M3 14c-2 0-2 4-1 5" stroke-width="1.6"/><path d="M4 13c-2 2-1 5 1 5" stroke-width="1.2"/>`,
+      lifter: `<circle cx="10" cy="7" r="1.8"/><path d="M10 9v5M10 14l-3 5M10 14l3 5M4 4h12M7 4l3 4M13 4l-3 4M3 2.5v3M17 2.5v3" stroke-width="1.5"/>`,
+      bear: `<path d="M4 17c0-6 3-9 6-9s6 3 6 9M7 9 5 5M13 9l2-4M6 17v2M14 17v2" stroke-width="1.6"/><circle cx="8.5" cy="11" r="0.8"/><circle cx="11.5" cy="11" r="0.8"/>`,
+      scroll: `<path d="M5 5h10v11H5zM4 4.5h12M4 16.5h12M7 8h6M7 11h5" stroke-width="1.3"/>`,
+    };
+    const list = [].concat(
+      Array(c.hands).fill("hand"), Array(c.hunts).fill("mammoth"), Array(c.lifts).fill("lifter"),
+      Array(c.bosses).fill("bear"), Array(c.books).fill("scroll")).slice(0, 15);
+    const cells = list.map((g, i) => {
+      const x = (i % 5) * 20 + (Math.floor(i / 5) % 2) * 6, y = Math.floor(i / 5) * 24 + 2;
+      const tilt = ((i * 37) % 13) - 6;
+      return `<g transform="translate(${x} ${y}) rotate(${tilt} 10 10)" class="${g === "hand" ? "pt-hand" : ""}">${G[g]}</g>`;
+    }).join("");
+    return `<svg viewBox="0 0 106 74" fill="none" stroke="#d98a4a" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${cells}</svg>`;
+  },
+
+  paintingsText() {
+    const c = this.paintingsCount();
+    const parts = [`${c.hands} hand print${c.hands > 1 ? "s" : ""} (1 per 5 levels)`];
+    if (c.hunts) parts.push(`${c.hunts} mammoth${c.hunts > 1 ? "s" : ""} hunted`);
+    if (c.lifts) parts.push(`${c.lifts} lifter${c.lifts > 1 ? "s" : ""} (1 per 5 workouts)`);
+    if (c.bosses) parts.push(`${c.bosses} boss${c.bosses > 1 ? "es" : ""} slain`);
+    if (c.books) parts.push(`${c.books} scroll${c.books > 1 ? "s" : ""} read`);
+    return `Cave wall: ${parts.join(", ")}`;
+  },
+
+  // The shell market: a stall with my real shell count on its sign.
+  stallSvg() {
+    return `<svg viewBox="0 0 60 50" aria-hidden="true">
+      <path d="M6 22v26M54 22v26" stroke="#6b4a2c" stroke-width="3"/>
+      <path d="M2 22L8 8h44l6 14z" fill="#a9876a"/>
+      <path d="M8 8l-2 14M18 8l-2 14M28 8v14M38 8l2 14M48 8l2 14" stroke="#ffb547" stroke-width="3" opacity="0.7"/>
+      <path d="M2 22q4 4 8 0q4 4 8 0q4 4 8 0q4 4 8 0q4 4 8 0q4 4 8 0q4 4 8 0" fill="#8a6a48"/>
+      <rect x="8" y="34" width="44" height="12" rx="2" fill="#6b4a2c"/>
+      <circle cx="16" cy="33" r="3" fill="#f2e2c4"/><circle cx="23" cy="32.5" r="2.6" fill="#ffd9a0"/><circle cx="30" cy="33" r="3" fill="#f2e2c4"/><circle cx="37" cy="32.5" r="2.4" fill="#ffd9a0"/><circle cx="44" cy="33" r="3" fill="#f2e2c4"/>
+      <rect x="18" y="-3" width="24" height="10" rx="2" fill="#2a1d14" stroke="#ffb547" stroke-width="1"/>
+      <text x="30" y="4.6" font-size="7" font-weight="700" text-anchor="middle" fill="#ffb547" font-family="ui-monospace, monospace">${Shop.balance()}</text>
+    </svg>`;
   },
 
   bossTrophySvg(n) {
@@ -163,7 +265,12 @@ const Village = {
   },
 
   place(cls, x, y, svg) {
-    return `<div class="${cls}" style="left:${x}%;top:${y}%">${svg}</div>`;
+    return `<div class="${cls}" style="left:${x}%;top:${this.Y(y)}%">${svg}</div>`;
+  },
+
+  // Like place(), but in the new scene's numbers (for the river and meadow).
+  at(cls, x, y, svg, extra = "") {
+    return `<div class="${cls}" style="left:${x}%;top:${y}%"${extra}>${svg}</div>`;
   },
 
   villagerHtml(a) {
@@ -212,8 +319,24 @@ const Village = {
     v.x = x; v.y = y;
     v.el.style.transition = "none";
     v.el.style.left = x + "%";
-    v.el.style.top = y + "%";
+    v.el.style.top = this.Y(y) + "%";
     v.el.style.zIndex = Math.round(y);
+    if (a === "chief") this.follow(0);
+  },
+
+  // The wolf pup trots after the Chief, a little behind him.
+  follow(secs) {
+    const c = this.v.chief;
+    if (!this.wolf || !c) return;
+    const side = c.el.classList.contains("left") ? 6 : -6;
+    this.wolf.style.transition = secs ? `left ${secs}s linear 0.4s, top ${secs}s linear 0.4s` : "none";
+    this.wolf.style.left = (c.x + side) + "%";
+    this.wolf.style.top = (this.Y(c.y) + 1) + "%";
+    this.wolf.style.zIndex = Math.round(c.y) + 1;
+    this.wolf.classList.toggle("left", side > 0);
+    this.wolf.classList.toggle("trot", secs > 0);
+    clearTimeout(this.wolfTimer);
+    if (secs) this.wolfTimer = setTimeout(() => this.wolf && this.wolf.classList.remove("trot"), (secs + 0.4) * 1000);
   },
 
   // Walk to a spot, then call "then".
@@ -232,9 +355,10 @@ const Village = {
     if (Math.abs(dx) > 1) v.el.classList.toggle("left", dx < 0);
     v.el.style.transition = `left ${secs}s linear, top ${secs}s linear`;
     v.el.style.left = x + "%";
-    v.el.style.top = y + "%";
+    v.el.style.top = this.Y(y) + "%";
     v.el.style.zIndex = Math.round(Math.max(y, v.y));
     v.x = x; v.y = y;
+    if (a === "chief") this.follow(secs);
     v.timer = setTimeout(() => {
       v.el.style.zIndex = Math.round(y);
       this.mode(a, "");
@@ -405,12 +529,23 @@ const Village = {
   // ---------- The drawings (original, simple SVG) ----------
 
   // Sky glow, far mountains, pine trees and the ground.
-  LAND: `<svg class="v-land" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 34 L10 24 L18 30 L28 18 L40 30 L52 22 L62 31 L74 17 L86 28 L100 21 V75 H0Z" fill="#111a30"/>
-    <path d="M0 40 Q20 33 42 37 T100 35 V75 H0Z" fill="#142226"/>
-    <path d="M0 44 Q30 39 60 42 T100 41 V75 H0Z" fill="#17291f"/>
-    <ellipse cx="50" cy="61" rx="34" ry="12" fill="#2a241b" opacity="0.75"/>
-    <path d="M3 44 L7 32 L11 44Z M8 45 L12 30 L16 45Z M89 43 L93 30 L97 43Z M85 44 L88 35 L91 44Z" fill="#0e1a16"/>
+  // The land, in the new scene's numbers: far mountains, the painted cliff
+  // with its waterfall, the camp ground, the river and the meadow.
+  LAND: `<svg class="v-land" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 35 L9 26 L17 31 L27 19 L39 29 L51 23 L61 30 L73 18 L85 27 L100 22 V100 H0Z" fill="#111a30"/>
+    <path d="M0 21 L7 17 L16 18 L23 22 L27 28 L28 50 L0 50Z" fill="#2c2733"/>
+    <path d="M1.5 27 L24 26.5 L25.5 46 L1 46.5Z" fill="#37313f"/>
+    <path d="M24 22 L27 28" stroke="#4a4352" stroke-width="0.6"/>
+    <path class="v-falls" d="M26.3 27 V49" stroke="#a8dcff" stroke-width="1.4" stroke-dasharray="1.6 1.4" opacity="0.8"/>
+    <path d="M0 44 Q20 39.5 42 41.5 T100 40 V100 H0Z" fill="#142226"/>
+    <ellipse cx="26.5" cy="49.5" rx="4" ry="1.3" fill="#1e4a66" opacity="0.9"/>
+    <path d="M0 47.5 Q30 43.5 60 45.5 T100 45 V100 H0Z" fill="#17291f"/>
+    <ellipse cx="50" cy="69.5" rx="34" ry="9" fill="#2a241b" opacity="0.75"/>
+    <path d="M47 76 Q48 82 50 86 M53 76 Q52 82 50 86" stroke="#2a241b" stroke-width="2.2" opacity="0.5" fill="none"/>
+    <path d="M0 85.5 Q25 82.5 50 86 T100 84.5 V91.5 Q75 94.5 50 90.5 T0 93Z" fill="#123049"/>
+    <path class="v-ripple" d="M4 87.5 Q24 85.5 44 88.3 M56 88.3 Q76 86 96 87.2 M10 90.6 Q30 89 40 90.2 M62 90.2 Q80 89.6 92 89.8" stroke="#5fb4e0" stroke-width="0.45" fill="none" opacity="0.7" stroke-dasharray="3 4"/>
+    <path d="M0 93 Q50 89.5 100 91.5 V100 H0Z" fill="#1b3224"/>
+    <path d="M30 44.5 L33 36 L36 44.5Z M86 43 L89.5 33 L93 43Z M93 44 L96 36 L99 44Z M2 56 L5 48 L8 56Z" fill="#0e1a16"/>
   </svg>`,
 
   HUTS: {
@@ -526,6 +661,53 @@ const Village = {
       <path class="smoke" d="M12 20c-3-4 3-6 0-10s3-6 0-9" stroke="#d8d0e0" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.6"/>
       <path d="M3 22h18l-2 10H5z" fill="#8a5d4a"/><ellipse cx="12" cy="22" rx="9" ry="2.4" fill="#6b4536"/>
       <circle class="door" cx="12" cy="21.4" r="1.6" fill="#ffb547"/>
+    </svg>`,
+    // A log bridge over the river (seen from the camp, going down to the meadow).
+    bridge: `<svg viewBox="0 0 30 24" aria-hidden="true">
+      <path d="M5 2h20l2 20H3z" fill="#6b4a2c"/>
+      <path d="M4.6 6h20.8M4.2 10h21.6M3.8 14h22.4M3.4 18h23.2" stroke="#4a3220" stroke-width="1.2"/>
+      <path d="M3 1v22M27 1v22" stroke="#8a6a48" stroke-width="1.8"/>
+    </svg>`,
+    // The night-watch tower: its lantern burns while I'm on my night shift.
+    tower: `<svg viewBox="0 0 30 70" aria-hidden="true">
+      <path d="M6 70L10 22M24 70L20 22M8 50h14M9 36h12M7 60l14-24M23 60L9 36" stroke="#6b4a2c" stroke-width="2"/>
+      <rect x="4" y="18" width="22" height="5" fill="#7a5c42"/>
+      <path d="M2 18L15 5l13 13z" fill="#8a6a48"/>
+      <rect x="12" y="10" width="6" height="7" rx="1" fill="#3a2a1c"/>
+      <circle class="lantern" cx="15" cy="13.5" r="2.4" fill="#ffb547"/>
+    </svg>`,
+    // A wolf pup.
+    wolf: `<svg viewBox="0 0 30 20" aria-hidden="true">
+      <path d="M5 11c0-4 4-6 10-6s9 2 10 5l3-1-1 4-2 0c0 3-1 5-3 5v-3h-3v3h-2v-3H10v3H8v-3c-2 0-3-2-3-4z" fill="#8a8f99"/>
+      <path d="M5 11c-2-1-4-1-5 1 2 0 3 1 4 2z" fill="#8a8f99"/>
+      <path d="M24 5l1-4 2 4zM27 6l2-3v4z" fill="#6c717a"/>
+      <circle cx="26" cy="8" r="0.9" fill="#120c07"/><circle cx="29" cy="10" r="0.9" fill="#120c07"/>
+    </svg>`,
+    // A fisher sitting on the meadow bank, back to me, line in the river.
+    fisher: `<svg viewBox="0 0 40 34" aria-hidden="true">
+      <path d="M22 18L36 2" stroke="#8a6a48" stroke-width="1.4" stroke-linecap="round"/>
+      <path class="line" d="M36 2Q37 8 34 12" stroke="#d8d0e0" stroke-width="0.5" fill="none"/>
+      <circle class="bob" cx="34" cy="12" r="1.2" fill="#ff7a59"/>
+      <ellipse cx="18" cy="31" rx="10" ry="3" fill="#6e6a66"/>
+      <path d="M11 30c0-8 3-12 7-12s7 4 7 12z" fill="#4f6b3a"/>
+      <circle cx="18" cy="15" r="4.6" fill="#b9784c"/>
+      <path d="M13.4 15c0-4 2-6 4.6-6s4.6 2 4.6 6c-1-1.2-2.6-2-4.6-2s-3.6.8-4.6 2z" fill="#2a1d14"/>
+    </svg>`,
+    // A rack of hides drying, for the weaver.
+    rack: `<svg viewBox="0 0 34 30" aria-hidden="true">
+      <path d="M3 30V3M31 30V3M1 4h32" stroke="#6b4a2c" stroke-width="2"/>
+      <path d="M6 4h9l-1 14-3.5 3-3.5-3z" fill="#a9876a"/><path d="M18 4h10l-1 12-4 4-4-4z" fill="#8a5d4a"/>
+    </svg>`,
+    // Rows of roots and herbs in the meadow.
+    farm: `<svg viewBox="0 0 60 14" aria-hidden="true">
+      <path d="M2 13h56M2 9h56M2 5h56" stroke="#3a2a1c" stroke-width="2.4"/>
+      ${Array.from({ length: 15 }, (_, i) => `<path d="M${4 + i * 3.8} ${i % 3 === 0 ? 4 : i % 3 === 1 ? 8 : 12}l1-3 1 3" stroke="#6fbf5a" stroke-width="1" fill="none"/>`).join("")}
+    </svg>`,
+    // A second family's hide hut (moves in at level 12).
+    family: `<svg viewBox="0 0 60 44" aria-hidden="true">
+      <path d="M30 4L4 44h52z" fill="#7a5c42"/><path d="M30 4L18 44M30 4l12 40" stroke="#5e4529" stroke-width="1"/>
+      <path d="M24 44Q30 26 36 44Z" fill="#1c130c"/><path class="door" d="M26 44Q30 32 34 44Z" fill="#ffb547" opacity="0.5"/>
+      <path d="M27 0l6 8M33 0l-6 8" stroke="#6b4a2c" stroke-width="1.6"/>
     </svg>`,
     // An empty plot: the next module's tribe member will build here.
     plot: `<svg viewBox="0 0 40 30" aria-hidden="true">

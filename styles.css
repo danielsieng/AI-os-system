@@ -406,13 +406,45 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .msg.note { align-self: center; }
 
 /* The village: huts, fire and walking cavemen (drawn by modules/village.js) */
-.village { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 460px; margin-bottom: 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#05070f, #0c1428 45%, #142235); }
+.village { position: relative; width: 100%; aspect-ratio: 1 / 1; max-height: 720px; margin-bottom: 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: linear-gradient(#05070f, #0c1428 45%, #142235); }
 .village.dusk { background: linear-gradient(#1a2440, #33405e 40%, #4a4a5e); }
-.v-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 75%; }
+.v-land { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+@media (min-width: 640px) { .village { aspect-ratio: 5 / 4; } }
+/* The wider world (modules/village.js worldHtml): cave wall, river, tower, market, tribe folk */
+.v-falls { animation: falls 0.9s linear infinite; }
+.v-ripple { animation: ripple 4s linear infinite; }
+.v-paintings { position: absolute; left: 2%; top: 27.5%; width: 22%; height: 17%; z-index: 49; padding: 0; border: 0; background: none; opacity: 0.85; }
+.v-paintings svg { width: 100%; height: 100%; display: block; }
+.v-paintings .pt-hand { stroke: #c9563a; }
+.v-bridge { width: 9%; z-index: 92; }
+.v-tower { width: 5.5%; z-index: 83; }
+.v-tower .lantern { opacity: 0.25; }
+.v-tower.lit .lantern { opacity: 1; filter: drop-shadow(0 0 5px #ffb547); animation: glow 2s ease-in-out infinite alternate; }
+.v-stall { width: 11%; z-index: 87; padding: 0; border: 0; background: none; min-height: 44px; }
+.v-kids { position: absolute; left: 36%; width: 28%; height: 5%; z-index: 81; pointer-events: none; }
+.v-kids .kid { position: absolute; top: 0; width: 13%; transform: translate(-50%, -100%); animation: kidrun 7s ease-in-out infinite alternate; }
+.v-kids .kid.k2 { animation-delay: -3.5s; animation-duration: 6s; }
+.v-kids .kid svg { display: block; width: 100%; height: auto; animation: hop 0.35s ease-in-out infinite alternate; }
+.v-wolf { width: 4.5%; z-index: 80; }
+.v-wolf.left svg { transform: scaleX(-1); }
+.v-wolf.trot svg { animation: hop 0.25s ease-in-out infinite alternate; }
+.v-fisher { width: 8%; z-index: 96; }
+.v-fisher svg { animation: bob 2.6s ease-in-out infinite; }
+.v-weaver { width: 8%; z-index: 89; }
+.v-weaver .weaver { position: absolute; right: -40%; bottom: 0; width: 45%; }
+.v-weaver .weaver svg { animation: breathe 3s ease-in-out infinite; }
+.v-farm { width: 22%; z-index: 97; }
+.v-family { width: 12%; z-index: 45; }
+@keyframes falls { to { stroke-dashoffset: -6; } }
+@keyframes ripple { to { stroke-dashoffset: -14; } }
+@keyframes kidrun { 0% { left: 5%; } 50% { left: 60%; } 100% { left: 95%; } }
+@keyframes hop { to { transform: translateY(-8%); } }
+@keyframes bob { 50% { transform: translateY(4%) rotate(-1deg); } }
 .v-stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #e8ecf5; opacity: 0.7; animation: twinkle 3s ease-in-out infinite alternate; animation-delay: var(--d); }
 .v-moon { position: absolute; right: 9%; top: 7%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #f3efe0; box-shadow: 0 0 24px 6px rgba(243, 239, 224, 0.25); }
 .village.dusk .v-moon { background: #ffcf8a; box-shadow: 0 0 30px 10px rgba(255, 181, 71, 0.3); }
 .hut, .prop, .villager, .v-fire { position: absolute; transform: translate(-50%, -100%); }
+div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take taps */
 .hut svg, .prop svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chief-hut { width: 27%; z-index: 55; }
 .quests-hut { width: 24%; z-index: 68; }
@@ -423,9 +455,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .incense { width: 4%; z-index: 58; }
 .incense .smoke { animation: smoke 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .scrolls { width: 7%; z-index: 60; }
-.fence { width: 100%; height: 3%; z-index: 44; }
+.fence { width: 76%; height: 3%; z-index: 44; }
 .fence svg, .bunting svg { width: 100%; height: 100%; }
-.bunting { width: 92%; height: 4%; z-index: 43; }
+.bunting { width: 72%; height: 4%; z-index: 43; }
 .torch { width: 2.4%; z-index: 85; }
 .torch.small { width: 2%; z-index: 70; }
 .torch-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 0.6s ease-in-out infinite alternate; filter: drop-shadow(0 0 4px #ff8c32); }
