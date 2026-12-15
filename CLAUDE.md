@@ -12,6 +12,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
 - **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
 - Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
+- **Cologne Shop with Snuk is built** (Dec 2026). See "Cologne Shop" below.
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
@@ -86,9 +87,10 @@ Each module is one tile on the home screen.
 | 4 | **Tribe** (AI agents) | Caveman agents: Chief + one per module | **Built** (see below) |
 | 5 | **Supplements** | Track what I take and when | **Built** (see below) |
 | 6 | **Library** | Books, reading log, notes | **Built** (see below) |
-| 7 | Finance | Money tracking | Later |
-| 8 | News | News briefing | Later |
-| 9 | Stock briefing | Market and stock summary | Later |
+| 7 | **Cologne Shop** | Niche colognes researched by Snuk, my shelf, wishlist | **Built** (see below) |
+| 8 | Finance | Money tracking | Later |
+| 9 | News | News briefing | Later |
+| 10 | Stock briefing | Market and stock summary | Later |
 
 Modules that aren't built yet show on the home screen as **locked tiles** (dimmed, with "Coming soon"), so I can see the whole plan.
 
@@ -182,6 +184,16 @@ My decisions: one creed for my whole life plus one line per phase; a starter lis
 - **Artifacts** (`modules/artifacts.js`): kept forever in `data.artifacts.items`, even if what made them is deleted. Spear (first 135/185/225/275/315/405 lb on bench, squat, deadlift, overhead press or row; if one night crosses several weights, only the heaviest is crafted), scroll (every finished book), fang necklace (best streak 7/14/30/60/100), stone axe (every finished epic quest), cave club (25th/50th/100th workout). Each has an original drawing, my real numbers and date. Checked in `Game.check()`; a new one gets a celebration. The first run crafted my past wins quietly with one toast. Shown in the **Trophy cave** under the cave wall on the Tribe screen; tap one to see it big with its story.
 - Saved data: `data.vision` { creed, lines, carved, history }, `data.titles` { names, shown, held }, `data.artifacts` { items, seeded } (data version 7).
 
+## Cologne Shop (built Dec 2026, `modules/colognes.js`)
+
+My idea; Claude picked the agent's name (I said "you give it a name"). I chose live web search for research.
+
+- My scent notebook in three lists: **My shelf** (I own it), **Wishlist**, **Researched**. Nothing is bought in the app. + adds one by hand (name, house); a card that isn't researched yet has an "Ask Snuk" button.
+- Each card: how it smells in plain words, top / heart / base notes, when to wear it, seasons, a verdict (underrated, fairly rated, overrated) with a reason, the price in USD with bottle size (and decants) and the date it was checked, up to 3 similar scents, and source links. The bottle drawing is tinted by its seasons.
+- Tribe member: **Snuk**, the Scent tracker (dusty pink, big hooked nose for sniffing, topknot with a flower, clay vial). Focuses on **niche** houses; designer only when I ask or as a cheaper alternative. Researches with **web search** (`WEB_SEARCH` and `WEB_SEARCHES` at the top of the worker, about $0.01 per search, at most 4 per message; set `WEB_SEARCH = false` for memory only), then saves the card with `save_cologne`. `move_cologne` acts alone; `delete_cologne` asks me. Ugo can send him orders (`ask_agent` "scent").
+- The worker handles `pause_turn` (a long web search) by continuing up to 3 times, and allows bigger chats for Snuk (search results are large).
+- Saved data: `data.colognes.items` (data version 8), name in `data.tribe.names.scent`.
+
 ## Shell Shop (built Dec 2026, `modules/shop.js`)
 
 - I earn **1 shell per 10 XP** (worked out from my total XP) and spend them on **real-life rewards I choose** (starter list: gaming hour 30, sleep in 40, cheat meal 60, takeout 80, gym gear 250, new game 400). Add, edit, delete rewards.
@@ -206,11 +218,12 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
 | Lore keeper | **Mook** | Library | Adds books, logs reading, saves notes, suggests books, quizzes me |
+| Scent tracker | **Snuk** | Cologne Shop | Researches colognes on the web (niche first), fills in cards, moves them to my shelf or wishlist |
 
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
 - **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
 - Agents never tick gym sets for me, and only tick quests I said I did.
-- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl, Mook's tree-stump scroll hut; a "SOON" plot waits for the next member), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
+- **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl, Mook's tree-stump scroll hut, Snuk's round clay hut with drying flowers and an incense pot; Snuk's hut took the old "SOON" plot, so the next member needs a new spot), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
 - **Talk style:** friendly caveman, easy to read, short.
 - **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
 - **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
@@ -245,6 +258,7 @@ ai-os/
     gym.js           Gym module (Version 2)
     supps.js         Supplements module (and the supplement info cards)
     library.js       Library module (books, reading log, notes)
+    colognes.js      Cologne Shop (niche colognes researched by Snuk)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
     vision.js        the vision stone (my why) and titles
     artifacts.js     the trophy cave: artifacts crafted from my real wins

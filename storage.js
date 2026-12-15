@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 7,
+  VERSION: 8,
 
   // What a brand-new app starts with.
   fresh() {
@@ -150,6 +150,13 @@ const Storage = {
       if (!data.artifacts) data.artifacts = { items: [], seeded: false };
       data.version = 7;
     }
+
+    // Version 7 -> 8: the Cologne Shop and Snuk, the Scent tracker.
+    if (data.version < 8) {
+      if (!data.colognes) data.colognes = { items: [] };
+      data.version = 8;
+    }
+    if (!data.tribe.names.scent) data.tribe.names.scent = "Snuk";
     return data;
   },
 

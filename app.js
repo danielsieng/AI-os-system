@@ -11,6 +11,7 @@ const MODULES = [
   { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
   { id: "supps", name: "Supplements", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
   { id: "library", name: "Library", ready: true, icon: "M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1zM12 6v14" },
+  { id: "colognes", name: "Cologne Shop", ready: true, icon: "M10 3h4v3h-4zM9 6h6l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9zM9 13h6" },
   { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
@@ -190,6 +191,7 @@ const App = {
     if (view === "tribe") Tribe.render();
     if (view === "supps") Supps.render(true);
     if (view === "library") Library.render(true);
+    if (view === "colognes") Colognes.render(true);
     if (view === "shop") Shop.render(true);
     if (view === "ascension") Ascension.render(true);
   },
@@ -230,6 +232,7 @@ const App = {
       if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
       if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
       if (m.id === "library") badge = Library.statusText();
+      if (m.id === "colognes") badge = Colognes.statusText();
       if (m.id === "supps") badge = `${Supps.takenCount()}/${Supps.items.length} taken`;
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
       t.innerHTML = `
@@ -342,6 +345,7 @@ const App = {
     Game.initJournal();
     Ascension.init();
     Vision.init();
+    Colognes.init();
     Titles.init();
     Artifacts.init();
     this.initBackup();
@@ -379,6 +383,7 @@ const App = {
       else if (showing("gym")) Gym.render();
       else if (showing("supps")) Supps.render();
       else if (showing("library")) Library.render();
+      else if (showing("colognes")) Colognes.render();
       else if (showing("shop")) Shop.render();
       else if (showing("ascension")) Ascension.render();
       else if (showing("tribe")) Tribe.renderStats();

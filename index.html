@@ -170,6 +170,22 @@
     <p class="dim small center">1 Focus XP for every 2 pages · +50 XP for finishing a book</p>
   </main>
 
+  <!-- COLOGNE SHOP (drawn by modules/colognes.js) -->
+  <main id="view-colognes" class="view hidden">
+    <header class="top">
+      <button class="back" data-go="home" aria-label="Back">&lsaquo;</button>
+      <div class="top-mid">
+        <div class="label">Cologne Shop</div>
+        <div class="date">Niche scents, sniffed out by the tribe</div>
+      </div>
+      <button class="back" id="c-add" aria-label="Add cologne">+</button>
+    </header>
+    <section class="panel lib-summary" id="c-summary"></section>
+    <div class="coach-box" id="coach-scent"></div>
+    <div id="c-list"></div>
+    <p class="dim small center">Prices change often. Try a sample or decant before a full bottle.</p>
+  </main>
+
   <!-- THE TRIBE (drawn by modules/tribe.js) -->
   <main id="view-tribe" class="view hidden">
     <header class="top">
@@ -369,6 +385,33 @@
     </form>
   </div>
 
+  <!-- Cologne Shop: one cologne up close -->
+  <div class="sheet-wrap hidden" id="cologne-sheet">
+    <div class="sheet panel cologne-sheet">
+      <div id="c-detail"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="c-delete">Delete</button>
+        <button type="button" class="btn" id="c-close">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cologne Shop: add one by hand -->
+  <div class="sheet-wrap hidden" id="cologne-add-sheet">
+    <form class="sheet panel" id="cologne-add-form">
+      <div class="label">Add a cologne</div>
+      <label>Name <input id="ca-name" type="text" maxlength="60" placeholder="e.g. Naxos"></label>
+      <label>House <input id="ca-house" type="text" maxlength="50" placeholder="e.g. Xerjoff"></label>
+      <label>List
+        <select id="ca-status"><option value="shelf">My shelf (I own it)</option><option value="wish">Wishlist</option><option value="seen">Just curious</option></select>
+      </label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" id="ca-cancel">Cancel</button>
+        <button type="submit" class="btn">Add</button>
+      </div>
+    </form>
+  </div>
+
   <!-- Vision stone: read it, or carve it in my own words -->
   <div class="sheet-wrap hidden" id="vision-sheet">
     <div class="sheet panel vision-sheet">
@@ -475,6 +518,7 @@
   <script src="modules/gym.js"></script>
   <script src="modules/supps.js"></script>
   <script src="modules/library.js"></script>
+  <script src="modules/colognes.js"></script>
   <script src="modules/shop.js"></script>
   <script src="modules/ascension.js"></script>
   <script src="modules/vision.js"></script>

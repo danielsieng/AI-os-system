@@ -13,10 +13,11 @@ const Tribe = {
     gym: { role: "Gym brute", color: "#ff7a59", module: "gym" },
     supps: { role: "Medicine man", color: "#a6e36b", module: "supps" },
     library: { role: "Lore keeper", color: "#b39dff", module: "library" },
+    scent: { role: "Scent tracker", color: "#f28fb0", module: "colognes" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -30,6 +31,7 @@ const Tribe = {
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
     library: ["What should I read next?", "Quiz me on my notes"],
+    scent: ["Find me an underrated niche scent", "What should I wear tonight?"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -59,6 +61,7 @@ const Tribe = {
     if (agent === "quests") return xp.all - xp.gym;
     if (agent === "gym") return xp.gym;
     if (agent === "supps") return this.suppsXp();
+    if (agent === "scent") return App.data.colognes.items.filter((c) => c.researched).length * 25; // rank grows with colognes researched
     if (agent === "library") return Object.values(App.data.log).reduce((sum, d) => sum + (d.read || []).reduce((a, r) => a + r.xp, 0), 0);
     return xp.all;
   },
@@ -89,6 +92,7 @@ const Tribe = {
     }
     if (agent === "supps") return Supps.statusText();
     if (agent === "library") return Library.statusText();
+    if (agent === "scent") return Colognes.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -147,6 +151,10 @@ const Tribe = {
       councilSetsGoalsFor: Ascension.councilWeek() === Game.weekDays()[0] ? "this week" : "next week",
       shells: Shop.balance(),
       shopRewards: Shop.s.rewards.map((r) => ({ id: r.id, name: r.name, price: r.price })),
+      colognes: Colognes.items.slice(-30).map((c) => ({
+        id: c.id, name: c.name, house: c.house || undefined, list: Colognes.STATUS[c.status],
+        researched: c.researched || false, verdict: c.verdict, seasons: c.seasons, price: c.price,
+      })),
       supplements: Supps.items.map((s) => ({
         id: s.id, name: s.name, when: s.slot, amount: s.amount || undefined,
         servingsLeft: typeof s.left === "number" ? s.left : undefined, takenToday: Supps.isTaken(s.id),
@@ -237,6 +245,7 @@ const Tribe = {
     const bk = Library.book(i.book_id);
     const ep = Ascension.epic(i.epic_id);
     const rw = Shop.s.rewards.find((x) => x.id === i.reward_id);
+    const co = Colognes.item(i.cologne_id);
     switch (use.name) {
       case "complete_quest": return `Ticked "${q ? q.title : "quest"}"`;
       case "uncomplete_quest": return `Un-tick "${q ? q.title : "quest"}"`;
@@ -268,6 +277,9 @@ const Tribe = {
       case "delete_epic": return `Delete epic quest "${ep ? ep.title : "epic"}"`;
       case "add_reward": return `New reward: ${i.name} (${i.price} shells)`;
       case "buy_reward": return `Spend ${rw ? rw.price : "?"} shells on "${rw ? rw.name : "reward"}"`;
+      case "save_cologne": return `Researched ${i.name}${i.house ? ` by ${i.house}` : ""}${i.verdict ? ` · ${Colognes.VERDICTS[i.verdict] || i.verdict}` : ""}`;
+      case "move_cologne": return `Moved ${co ? co.name : "cologne"} to ${Colognes.STATUS[i.list] || i.list}`;
+      case "delete_cologne": return `Delete ${co ? co.name : "cologne"} from the shop`;
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -433,6 +445,26 @@ const Tribe = {
       App.save();
       return "Deleted.";
     },
+    save_cologne(input) {
+      const { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, list } = input;
+      const c = Colognes.save(null, { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, status: list });
+      App.save();
+      return `Saved card for ${c.name} (id ${c.id}).`;
+    },
+    move_cologne({ cologne_id, list }) {
+      const c = Colognes.item(cologne_id);
+      if (!c) throw new Error("No cologne with that id");
+      if (!Colognes.STATUS[list]) throw new Error("List must be shelf, wish or seen");
+      c.status = list;
+      App.save();
+      return `Moved to ${Colognes.STATUS[list]}.`;
+    },
+    delete_cologne({ cologne_id }) {
+      if (!Colognes.item(cologne_id)) throw new Error("No cologne with that id");
+      Colognes.remove(cologne_id);
+      App.save();
+      return "Deleted.";
+    },
     set_weekly_goals({ goals }) {
       const n = Ascension.setGoals(goals);
       App.save();
@@ -548,6 +580,7 @@ const Tribe = {
     else if (showing("gym")) Gym.render();
     else if (showing("supps")) Supps.render();
     else if (showing("library")) Library.render();
+    else if (showing("colognes")) Colognes.render();
     else if (showing("ascension")) Ascension.render();
     else if (showing("shop")) Shop.render();
     else if (showing("tribe")) this.renderStats();
@@ -819,6 +852,20 @@ const Tribe = {
       <circle cx="21" cy="38" r="1.6" fill="#b07ae0"/><circle cx="24" cy="40" r="1.3" fill="#b07ae0"/><circle cx="43" cy="38" r="1.6" fill="#b07ae0"/><circle cx="40" cy="40" r="1.3" fill="#b07ae0"/>
       <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M27 42c2 3 8 3 10 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+    // Scent tracker: lean, with a big hooked nose for sniffing the wind, a dark
+    // topknot with a pink flower in it, half-closed eyes (smelling), shell earring.
+    scent: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M12 62c2-9 10-14 20-14s18 5 20 14z" fill="#6a3f5a"/>
+      <path d="M22 50c3 4 7 5 10 5s7-1 10-5" stroke="#4f2e43" stroke-width="2" fill="none"/>
+      <ellipse cx="32" cy="33" rx="12.5" ry="15" fill="#c08a5f"/>
+      <path d="M19 30c0-11 6-17 13-17s13 6 13 17c-3-6-7-9-13-9s-10 3-13 9z" fill="#2e1f1a"/>
+      <ellipse cx="32" cy="11" rx="6" ry="5" fill="#2e1f1a"/>
+      <circle cx="38" cy="8" r="3.4" fill="var(--c)"/><circle cx="38" cy="8" r="1.3" fill="#ffe08a"/>
+      <path d="M22.5 31.5q3.5 -2.5 7 0M34.5 31.5q3.5 -2.5 7 0" stroke="#120c07" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M32 31c-1 5-4 8-3 11 1 2 5 2 6 0" fill="#b07a50" stroke="#8e5a35" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M27 45c3 2 7 2 10 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M19.5 36c-1.5 3 0 5 1.5 6" stroke="#f2ead8" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M44 24c3-1 5 0 6 2M45 21c3-2 6-1 7 1" stroke="var(--c)" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.7"/></svg>`,
     // Lore keeper: tall and calm, long dark hair tied back, round bone glasses,
     // a bark scroll tucked behind one ear.
     library: `<svg viewBox="0 0 64 64" aria-hidden="true">

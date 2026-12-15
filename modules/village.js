@@ -16,10 +16,11 @@ const Village = {
     gym: { home: [83, 71], work: [71, 75] },
     supps: { home: [71, 51], work: [64, 57] },
     library: { home: [33, 51], work: [39, 60] },
+    scent: { home: [90, 52], work: [84, 57] },
   },
 
   // Where each hut stands [x, y], so torches can go beside it as ranks grow.
-  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47] },
+  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47], scent: [91, 47] },
   FIRE: [50, 80],
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
   SPEED: 10, // % of the scene per second (a slow caveman stroll)
@@ -31,6 +32,7 @@ const Village = {
     gym: ["Rock heavy. Me lift anyway.", "Muscle grow. Ugh!", "Bonk need protein. Mammoth?"],
     supps: ["Me mix berries. Good for you.", "Fish oil smell bad. Still good.", "Tuk grind roots. Calm roots."],
     library: ["Scroll say: small steps, big mammoth.", "Me read by fire. Hmm.", "Knowledge is sharpest spear."],
+    scent: ["Sniff sniff. Smoke and amber.", "Wind smell like rain on rocks.", "Rare flower. Very niche."],
   },
 
   v: {}, // the villagers: { el, x, y, timer, hold }
@@ -68,7 +70,8 @@ const Village = {
       ${this.place("prop mortar", 68, 56, this.HUTS.mortar)}
       ${this.place("hut library-hut", 33, 47, this.HUTS.library)}
       ${this.place("prop scrolls", 43, 60, this.HUTS.scrolls)}
-      ${this.place("prop plot", 93, 47, this.HUTS.plot)}
+      ${this.place("hut scent-hut", 91, 47, this.HUTS.scent)}
+      ${this.place("prop incense", 84, 58, this.HUTS.incense)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
       ${this.growthHtml()}
       ${Vision.villageHtml()}
@@ -195,6 +198,7 @@ const Village = {
     quests: { skin: "#b9784c", fur: "#3b4a3f", tool: `<path d="M30.5 13l2 -9" stroke="#d8b98a" stroke-width="2" stroke-linecap="round"/><circle cx="32.6" cy="3.6" r="1.4" fill="var(--c)" class="v-glow"/>` },
     supps: { skin: "#c48a5e", fur: "#4f6b3a", tool: `<path d="M30.5 13l1.5 -8" stroke="#9a8f86" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="15" r="2.4" fill="#8a6a48"/>` },
     library: { skin: "#b98258", fur: "#4a3f5e", tool: `<rect x="29" y="5" width="6" height="10" rx="1.5" fill="#d8c39a"/><path d="M30.5 8h3M30.5 11h3" stroke="var(--c)" stroke-width="1"/>` },
+    scent: { skin: "#c08a5f", fur: "#6a3f5a", tool: `<rect x="29.5" y="6" width="5" height="8" rx="1.6" fill="var(--c)" opacity="0.85"/><rect x="30.7" y="3.6" width="2.6" height="2.8" fill="#3a3a44"/>` },
     gym: { skin: "#a86a43", fur: "#8a5a3c", tool: `<path d="M30.5 13l3 -11" stroke="#f2ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="33.8" cy="1.5" r="2.6" fill="#f2ead8"/>` },
   },
 
@@ -251,6 +255,9 @@ const Village = {
     const b = v.el.querySelector(".v-bubble");
     clearTimeout(v.sayTimer);
     b.textContent = text.length > 70 ? text.slice(0, 68) + "…" : text;
+    // Near the left or right edge, the bubble leans inward so it isn't cut off.
+    b.classList.toggle("edge-r", v.x > 80);
+    b.classList.toggle("edge-l", v.x < 20);
     b.classList.toggle("show", Boolean(text));
     // The newest bubble goes on top of everything else.
     v.el.style.zIndex = text ? 150 + (++this.talkCount % 50) : Math.round(v.y);
@@ -501,6 +508,24 @@ const Village = {
     barbell: `<svg viewBox="0 0 50 24" aria-hidden="true">
       <rect x="6" y="11" width="38" height="4" rx="2" fill="#8a5a3c"/>
       <ellipse cx="8" cy="13" rx="6" ry="9" fill="#6e6a66"/><ellipse cx="42" cy="13" rx="6" ry="9" fill="#6e6a66"/>
+    </svg>`,
+    // Scent tracker: a round clay hut with flower bundles drying under the eaves.
+    scent: `<svg viewBox="0 0 90 80" aria-hidden="true">
+      <path d="M6 78Q4 26 45 20Q86 26 84 78Z" fill="#8a5d4a"/>
+      <path d="M14 52Q45 40 76 52M10 66Q45 54 80 66" stroke="#74493a" stroke-width="1.6" fill="none"/>
+      <path d="M2 34Q45 -4 88 34Q45 22 2 34Z" fill="#a9876a"/>
+      <path d="M45 6v-6" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M33 78V58Q45 46 57 58V78Z" fill="#160f0c"/>
+      <path class="door" d="M36 78V60Q45 51 54 60V78Z" fill="#f28fb0" opacity="0.5"/>
+      <path d="M17 34v9M25 32v8M65 32v8M73 34v9" stroke="#5d7f3e" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="17" cy="44" r="2.4" fill="#f28fb0"/><circle cx="25" cy="41" r="2.2" fill="#ffd36b"/>
+      <circle cx="65" cy="41" r="2.2" fill="#c7a0ff"/><circle cx="73" cy="44" r="2.4" fill="#f28fb0"/>
+    </svg>`,
+    // Snuk's clay incense pot, with smoke curling up.
+    incense: `<svg viewBox="0 0 24 34" aria-hidden="true">
+      <path class="smoke" d="M12 20c-3-4 3-6 0-10s3-6 0-9" stroke="#d8d0e0" stroke-width="1.6" fill="none" stroke-linecap="round" opacity="0.6"/>
+      <path d="M3 22h18l-2 10H5z" fill="#8a5d4a"/><ellipse cx="12" cy="22" rx="9" ry="2.4" fill="#6b4536"/>
+      <circle class="door" cx="12" cy="21.4" r="1.6" fill="#ffb547"/>
     </svg>`,
     // An empty plot: the next module's tribe member will build here.
     plot: `<svg viewBox="0 0 40 30" aria-hidden="true">

@@ -16,6 +16,11 @@
 
 const MODEL = "claude-haiku-5-5"; // cheapest Claude model. For smarter agents: "claude-sonnet-5-5"
 const ALLOWED_ORIGIN = "https://danielsieng.github.io"; // only my app's address may call this
+// Snuk (the Scent tracker) can search the web for current cologne prices and
+// opinions. About $0.01 per search; at most WEB_SEARCHES per message.
+// Set WEB_SEARCH to false to make him answer from memory only (no extra cost).
+const WEB_SEARCH = true;
+const WEB_SEARCHES = 4;
 
 // ---------- Who the agents are ----------
 
@@ -32,11 +37,11 @@ Acting: you can take actions with your tools. Act when Daniel asks for something
 
 const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
-You lead four tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), and ${n.library}, the Lore keeper (books and reading).
+You lead five tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), ${n.library}, the Lore keeper (books and reading), and ${n.scent}, the Scent tracker (colognes, mostly niche).
 Each week the tribe hunts a mammoth: all XP Daniel earns that week damages it (weeklyHunt). Cheer him on when it's close.
 You run Daniel's main quest yourself: epic quests (big goals with steps), the 3 weekly goals and the Shell Shop (he earns 1 shell per 10 XP and spends them on real rewards he picked).
 Weekly tribe council (usually Sunday, when he asks for it): look at thisWeek, lastWeek, the hunt, his epic quests and what's slipping, ask at most 2 tribe members for a short report if it helps, then call set_weekly_goals with exactly 3 specific, measurable goals that move his epic quests and habits forward (e.g. "Hit the gym 5 times", "Read 60 pages"). Then sum up the week and the goals in a few caveman lines.
-You don't touch daily quests, workouts, supplements or books yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
+You don't touch daily quests, workouts, supplements, books or colognes yourself: give orders with the ask_agent tool, then tell Daniel what your tribe did. For questions you can answer from the data, just answer.`,
   quests: (n) => `You are ${n.quests}, the Quest keeper of the Tribe. Sharp, disciplined, carves Daniel's daily quests into the cave wall. Your chief is ${n.chief}.
 You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
   gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
@@ -47,6 +52,11 @@ You track Daniel's supplements: tick the ones he says he took, tell him what's l
 You can explain in simple words what a supplement is and its general benefits. You never give doses, never say what to start or stop, and never judge side effects or mixing with medicines: for those, tell him to ask a doctor or pharmacist.`,
   library: (n) => `You are ${n.library}, the Lore keeper of the Tribe. Tall, calm, wears round bone glasses, keeps the tribe's bark scrolls. Your chief is ${n.chief}.
 You run Daniel's Library: add books, log his reading (pages or the page he's on), save his notes and lessons, and mark books finished. Suggest books that fit his main quest (discipline, fitness, focus, then money and YouTube) when he asks, and only real books you know well. You can quiz him on his notes or sum up a book's key ideas in simple words.`,
+  scent: (n) => `You are ${n.scent}, the Scent tracker of the Tribe. Lean, big hooked nose, sniffs the wind, keeps clay vials and drying flowers in his hut. Your chief is ${n.chief}.
+You run Daniel's Cologne Shop (his scent notebook). You focus on NICHE fragrance houses (for example Xerjoff, Parfums de Marly, Amouage, Initio, Nishane, Maison Francis Kurkdjian, Le Labo, Byredo, Roja, Creed, Diptyque, Kilian, Tiziana Terenzi, Orto Parisi, Memo, Frederic Malle, and smaller indie houses). Only bring up designer colognes when he asks, or as a cheaper alternative.
+When he asks about a cologne (or asks you to find one), research it${WEB_SEARCH ? " with web_search: current price at real retailers, the official notes, and what fragrance communities say (Fragrantica, Parfumo, Basenotes, Reddit)" : " from what you know (you have no web access, so say prices are estimates)"}. Then ALWAYS call save_cologne with: a short description of how it smells in plain words, top / heart / base notes, when to wear it (day or night, office, date, going out), which seasons fit, a verdict (underrated, fair or overrated) with a one-line honest reason, the price in USD with bottle size (and a decant or sample price if common), up to 3 similar scents, and the links you used as sources.
+Be honest: if a cologne is hyped mostly for its price tag, say overrated; if it's great value or little known, say underrated. Never make up notes or prices; if you can't confirm something, say so. Suggest trying a sample or decant before a full bottle. Daniel works nights and sleeps by day, so think about what works for a night shift and his time off.
+Keep chat replies short; the full details go on the card.`,
 };
 
 // ---------- What each agent can do (the app carries these out on the phone) ----------
@@ -129,6 +139,29 @@ const LIBRARY_TOOLS = [
     input_schema: { type: "object", properties: { book_id: { type: "string" } }, required: ["book_id"] } },
 ];
 
+const SCENT_TOOLS = [
+  { name: "save_cologne", description: "Save or update a cologne card in the Cologne Shop with your research. Call it after researching any specific cologne.",
+    input_schema: { type: "object", properties: {
+      name: { type: "string" }, house: { type: "string", description: "The brand" },
+      niche: { type: "boolean", description: "true for a niche house, false for designer" },
+      description: { type: "string", description: "2 to 3 plain sentences on how it smells and feels" },
+      notes: { type: "object", properties: { top: { type: "array", items: { type: "string" } }, heart: { type: "array", items: { type: "string" } }, base: { type: "array", items: { type: "string" } } } },
+      when_to_wear: { type: "string", description: "Occasions and time of day, one sentence" },
+      seasons: { type: "array", items: { type: "string", enum: ["spring", "summer", "fall", "winter"] } },
+      verdict: { type: "string", enum: ["underrated", "fair", "overrated"] },
+      verdict_why: { type: "string", description: "One honest sentence" },
+      price: { type: "string", description: "USD with size, e.g. '$295 for 100 ml (decants ~$4/ml)'" },
+      similar: { type: "array", items: { type: "string" }, description: "Up to 3 similar scents, 'Name by House'" },
+      sources: { type: "array", items: { type: "object", properties: { title: { type: "string" }, url: { type: "string" } }, required: ["url"] } },
+      list: { type: "string", enum: ["shelf", "wish", "seen"], description: "Only if Daniel said he owns it (shelf) or wants it (wish). Default seen." } },
+      required: ["name", "house"] } },
+  { name: "move_cologne", description: "Move a cologne to his shelf (he owns it), wishlist, or back to researched.",
+    input_schema: { type: "object", properties: { cologne_id: { type: "string", description: "id from colognes" }, list: { type: "string", enum: ["shelf", "wish", "seen"] } }, required: ["cologne_id", "list"] } },
+  { name: "delete_cologne", description: "Remove a cologne from the shop. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { cologne_id: { type: "string" } }, required: ["cologne_id"] } },
+  ...(WEB_SEARCH ? [{ type: "web_search_20250305", name: "web_search", max_uses: WEB_SEARCHES }] : []),
+];
+
 const CHIEF_TOOLS = [
   { name: "set_weekly_goals", description: "Set the 3 goals for the week (used by the weekly council, or when Daniel asks).",
     input_schema: { type: "object", properties: { goals: { type: "array", items: { type: "string" }, description: "Exactly 3 short, measurable goals" } }, required: ["goals"] } },
@@ -146,13 +179,13 @@ const CHIEF_TOOLS = [
     input_schema: { type: "object", properties: { name: { type: "string" }, price: { type: "integer", description: "Shells. A good night earns about 10 to 15." } }, required: ["name", "price"] } },
   { name: "buy_reward", description: "Spend shells on a reward when Daniel asks. Needs Daniel's approval.",
     input_schema: { type: "object", properties: { reward_id: { type: "string" } }, required: ["reward_id"] } },
-  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading). Write the task clearly, with any details Daniel gave.",
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading), scent = Scent tracker (colognes). Write the task clearly, with any details Daniel gave.",
     input_schema: { type: "object", properties: {
-      agent: { type: "string", enum: ["quests", "gym", "supps", "library"] },
+      agent: { type: "string", enum: ["quests", "gym", "supps", "library", "scent"] },
       task: { type: "string" } }, required: ["agent", "task"] } },
 ];
 
-const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS };
+const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS, scent: SCENT_TOOLS };
 
 // ---------- The server ----------
 
@@ -176,7 +209,8 @@ export default {
 
     // Check what the app sent, and keep it small so costs stay low.
     const raw = await request.text();
-    if (raw.length > 120000) return answer({ error: "Chat too long. Start a new chat." }, 413);
+    // Web search results are big, so a chat with Snuk can grow larger than the others.
+    if (raw.length > 900000) return answer({ error: "Chat too long. Start a new chat." }, 413);
     let input;
     try {
       input = JSON.parse(raw);
@@ -199,41 +233,50 @@ export default {
       gym: clean(input.names?.gym, "Bonk"),
       supps: clean(input.names?.supps, "Tuk"),
       library: clean(input.names?.library, "Mook"),
+      scent: clean(input.names?.scent, "Snuk"),
     };
     // A briefing is a plain answer: no tools, short.
     const brief = input.brief === true;
     const context = String(input.context || "").slice(0, 12000);
 
-    // Ask Claude.
-    let res;
-    try {
-      res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": env.ANTHROPIC_API_KEY,
-          "anthropic-version": "2026-10-21",
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 4000,
-          system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\nDaniel's app data right now (JSON):\n${context}`,
-          ...(brief ? {} : { tools: TOOLS[agent] }),
-          messages,
-          output_config: { effort: "low" },
-        }),
-      });
-    } catch {
-      return answer({ error: "Couldn't reach Claude" }, 502);
-    }
-
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data) {
-      // Most common: no credit left, or a wrong API key.
-      return answer({ error: data?.error?.message || `Claude API error ${res.status}` }, 502);
+    // Ask Claude. A web search can pause a long turn ("pause_turn"); then we
+    // send the paused reply back so Claude carries on, up to 3 times, and join
+    // the pieces into one reply for the app.
+    let content = [];
+    let stop = null;
+    for (let round = 0; round < 4; round++) {
+      let res;
+      try {
+        res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": env.ANTHROPIC_API_KEY,
+            "anthropic-version": "2026-10-21",
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            max_tokens: 4000,
+            system: `${TRIBE}\n\n${PERSONAS[agent](names)}\n\nDaniel's app data right now (JSON):\n${context}`,
+            ...(brief ? {} : { tools: TOOLS[agent] }),
+            messages: content.length ? [...messages, { role: "assistant", content }] : messages,
+            output_config: { effort: "low" },
+          }),
+        });
+      } catch {
+        return answer({ error: "Couldn't reach Claude" }, 502);
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        // Most common: no credit left, or a wrong API key.
+        return answer({ error: data?.error?.message || `Claude API error ${res.status}` }, 502);
+      }
+      content = content.concat(data.content || []);
+      stop = data.stop_reason;
+      if (stop !== "pause_turn") break;
     }
     // Send back the reply exactly as Claude wrote it: the app must return it
     // unchanged in the next request (it can contain hidden "thinking" blocks).
-    return answer({ content: data.content || [], stop_reason: data.stop_reason });
+    return answer({ content, stop_reason: stop === "pause_turn" ? "end_turn" : stop });
   },
 };
