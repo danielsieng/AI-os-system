@@ -80,6 +80,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 11 | Mortality clock | Interested | Small |
 | 12 | Titles | **Yes** | Small |
 | 13 | Procrastination help | **Yes** | Medium |
+| 14 | A smarter brain | **Yes** | Big |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -344,6 +345,43 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - How should I add tasks I'm avoiding? (A new "avoiding" list, or mark any quest or epic step as "stuck"?)
 - How long before rescue mode kicks in, or only when I tap "I'm stuck"?
+
+---
+
+## 14. A smarter brain
+
+**The idea:** make the whole system genuinely intelligent, not just a set of features. Real intelligence comes from a few things working together. This builds on Ugo as a companion (idea 2): idea 2 is *what* Ugo does, this is *how he gets smart*. **Memory plus feedback (parts 1 and 2) is the biggest leap.**
+
+### 1. Memory that builds up
+- Ugo keeps a running file about me: my patterns, wins, struggles, and what has worked before.
+- He reads it before every briefing and chat, and updates it after. That's what makes him feel like he knows me.
+- I can open it and edit or delete anything. Saved on the phone and in the backup.
+
+### 2. Close the loop
+- Every suggestion Ugo makes gets tracked: did I take it, and did it help (did the quest get done, did my energy go up)?
+- Over time he learns which nudges actually work on me and drops the ones that don't.
+
+### 3. Richer signals
+- The more Ugo knows, the smarter his calls get: sleep, mood and energy from the journal, journal notes, how long my shift was, how I talk in chats.
+- Some of these don't exist yet (sleep, shift length). They'd come from other ideas, like the sleep keeper or the night ritual.
+
+### 4. Reason, don't just react
+- Before each briefing, Ugo thinks it through step by step first: "He slept badly and has the gym tonight, so suggest a lighter session."
+- Then he tells me his reasoning in a line, so I can push back if he's wrong.
+
+### 5. Weekly self-review
+- Every Sunday, at the council, Ugo looks back at his own advice from the week: what worked, what didn't.
+- He updates what he believes about me in his memory file ("Daniel trains better after a rest day", "reminders before 8 PM get ignored").
+
+**Fits with what's built:** the nightly briefing and the Sunday council (`modules/game.js`, `modules/ascension.js`), Ugo and his tools in `modules/tribe.js`, the brain in `server/coach-worker.js`, the journal data.
+
+**Things to watch:**
+- More thinking and longer memory mean bigger Claude calls, so it costs more. This is where switching Ugo (alone) to Sonnet would make sense. **Ask me before changing the model or the server.**
+- The memory file is personal: keep it on the phone, never in the public repository.
+
+**Open questions for me:**
+- Should Ugo always explain his reasoning, or only when I ask "why"?
+- How much am I OK spending per month for a smarter Ugo?
 
 ---
 
