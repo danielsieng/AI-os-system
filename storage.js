@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 6,
+  VERSION: 7,
 
   // What a brand-new app starts with.
   fresh() {
@@ -140,6 +140,15 @@ const Storage = {
     if (data.version < 6) {
       if (!data.game.bosses) data.game.bosses = [];
       data.version = 6;
+    }
+
+    // Version 6 -> 7: the vision stone, titles and the trophy cave (artifacts).
+    // Nothing old changes; past wins become artifacts the first time the app runs.
+    if (data.version < 7) {
+      if (!data.vision) data.vision = { creed: "", lines: { body: "", mind: "", money: "", youtube: "" }, carved: null, history: [] };
+      if (!data.titles) data.titles = { names: {}, shown: null, held: [] };
+      if (!data.artifacts) data.artifacts = { items: [], seeded: false };
+      data.version = 7;
     }
     return data;
   },

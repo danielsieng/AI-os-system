@@ -12,7 +12,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
 - **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
 - Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
-- **Big ideas (planned, not built):** the why (vision stone, the most important one), living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, titles, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
+- **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
+- **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
 
@@ -171,6 +172,16 @@ I asked for all of these:
 - **Monthly boss** (my idea, Dec 2026): a horned cave bear each calendar month (by my 4 PM day). Only epic quest steps hurt it: each week of the month where I finish at least one step lands a strike (weekly goals don't count). 3 strikes wins +300 XP (30 shells), a "Falls!" celebration and a horned-skull trophy in the village. Tapping the card opens epic quests.
 - Saved data: `data.game` (hunts, bosses, badges, sound, briefing), per day `log[day].journal` ({energy, note, xp}) and `log[day].boss`, `data.library`, and per day `log[day].read` and `log[day].hunt`.
 
+## The why: vision stone, titles and artifacts (built Dec 2026)
+
+My decisions: one creed for my whole life plus one line per phase; a starter list of titles I can rename, fading after 2 weeks of slacking; a trophy cave for my real wins.
+
+- **Vision stone** (`modules/vision.js`): a small card on the home screen shows my creed ("Carve your vision stone" when empty). Tapping it, or the carved stone in the village, opens a sheet to read and edit it. The words are always mine. Ticking a quest or an epic step shows which line it fed in the toast ("+15 XP · strong provider", picked by the quest's stat or the epic's phase). Editing more than 30 days after carving keeps the old version as a smaller stone (history); small fixes before that keep the carving date. After a year the card says it's time to re-carve.
+- **Ugo and the why:** the stone is in `Tribe.context()`. The nightly briefing ties tonight's push to one line of it, and when I'm slipping (streak just broke, or journal energy averaging 2 or less) he reminds me of my why in my own words.
+- **Titles** (`modules/vision.js`): worked out from my last 14 nights, so they fade on their own. Iron Hunter / Iron Chief (4 / 8 workouts), Keeper of Scrolls / Lore Master (50 / 150 pages), Flame Bearer / Fire Walker (7 / 12 cleared nights), Night Warden / Night Sentinel (7 / 12 journal nights), Stone Mind / Mountain Mind (2 / 5 epic steps), Herb Keeper / Herb Sage (10 / 14 supplement days). None: Wanderer. Shown under the greeting; tapping opens progress, rename (✎), Show, and every title I've held with dates. A toast for a new title, silence when one fades. The cavemen call me by it.
+- **Artifacts** (`modules/artifacts.js`): kept forever in `data.artifacts.items`, even if what made them is deleted. Spear (first 135/185/225/275/315/405 lb on bench, squat, deadlift, overhead press or row; if one night crosses several weights, only the heaviest is crafted), scroll (every finished book), fang necklace (best streak 7/14/30/60/100), stone axe (every finished epic quest), cave club (25th/50th/100th workout). Each has an original drawing, my real numbers and date. Checked in `Game.check()`; a new one gets a celebration. The first run crafted my past wins quietly with one toast. Shown in the **Trophy cave** under the cave wall on the Tribe screen; tap one to see it big with its story.
+- Saved data: `data.vision` { creed, lines, carved, history }, `data.titles` { names, shown, held }, `data.artifacts` { items, seeded } (data version 7).
+
 ## Shell Shop (built Dec 2026, `modules/shop.js`)
 
 - I earn **1 shell per 10 XP** (worked out from my total XP) and spend them on **real-life rewards I choose** (starter list: gaming hour 30, sleep in 40, cheat meal 60, takeout 80, gym gear 250, new game 400). Add, edit, delete rewards.
@@ -235,6 +246,8 @@ ai-os/
     supps.js         Supplements module (and the supplement info cards)
     library.js       Library module (books, reading log, notes)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
+    vision.js        the vision stone (my why) and titles
+    artifacts.js     the trophy cave: artifacts crafted from my real wins
     shop.js          the Shell Shop (real-life rewards)
     ascension.js     epic quests, weekly goals and the tribe council
     tribe.js         the Tribe: caveman AI agents, their actions and chats

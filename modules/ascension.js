@@ -79,7 +79,7 @@ const Ascension = {
     App.save();
     this.render();
     if (result === "epic") App.celebrate("Epic Quest Complete", `${q.title} · +${this.EPIC_XP + this.MILESTONE_XP} XP`, `+${this.EPIC_XP}`);
-    else if (q.milestones[i].done) { App.toast(`Milestone! +${this.MILESTONE_XP} XP`); Game.sound("tick"); }
+    else if (q.milestones[i].done) { App.toast(`Milestone! +${this.MILESTONE_XP} XP${Vision.tag(q.phase)}`); Game.sound("tick"); }
   },
 
   // ---------- Weekly goals ----------

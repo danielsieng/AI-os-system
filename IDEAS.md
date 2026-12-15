@@ -1,6 +1,6 @@
 # AI OS: Big ideas (not built yet)
 
-Ideas picked by me in Dec 2026 to take AI OS beyond a habit tracker, so it feels **alive** instead of like a checklist. **Nothing here is built yet.** When I'm ready to build one, Claude should read this file, ask me the open questions for it, and follow the rules in `CLAUDE.md`.
+Ideas picked by me in Dec 2026 to take AI OS beyond a habit tracker, so it feels **alive** instead of like a checklist. **Built so far:** the why (vision stone), artifacts (10) and titles (12). Everything else is not built yet. When I'm ready to build one, Claude should read this file, ask me the open questions for it, and follow the rules in `CLAUDE.md`.
 
 ## Principles
 
@@ -31,7 +31,7 @@ It shouldn't be possible to predict everything. Rare things make it worth openin
 
 ---
 
-## The why (the missing piece)
+## The why (the missing piece) · BUILT Dec 2026 (vision stone, quest lines, re-carving)
 
 Everything above makes the app fun and alive. This is what gives it **meaning**: a clear "why" that every quest, workout and book connects back to. Without it, AI OS is a game; with it, it's a real system for becoming someone. **Probably the most important idea here, so it's worth building early** (it also gives Ugo the companion something real to talk about).
 
@@ -76,9 +76,9 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 7 | Legacy mode | Interested | Small |
 | 8 | Tribe grows with real skills | Interested | Medium |
 | 9 | Night ritual | Interested | Medium |
-| 10 | Artifacts | Interested | Medium |
+| 10 | Artifacts | **Built** (Dec 2026) | Medium |
 | 11 | Mortality clock | Interested | Small |
-| 12 | Titles | **Yes** | Small |
+| 12 | Titles | **Built** (Dec 2026) | Small |
 | 13 | Procrastination help | **Yes** | Medium |
 | 14 | A smarter brain | **Yes** | Big |
 
@@ -257,7 +257,7 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 
 ---
 
-## 10. Artifacts (interested)
+## 10. Artifacts · BUILT Dec 2026
 
 **The idea:** real wins get crafted into one-of-a-kind objects that I can collect and look at, like a museum of my life.
 
@@ -293,7 +293,7 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 
 ---
 
-## 12. Titles
+## 12. Titles · BUILT Dec 2026
 
 **The idea:** instead of only "Level 12", I carry a **title** that says who I'm becoming, earned from what I actually do. Titles only work if they mean something, so they follow my real recent behavior.
 

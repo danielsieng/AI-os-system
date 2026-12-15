@@ -31,7 +31,7 @@ const Quests = {
       delete day.done[id];
     } else {
       day.done[id] = { xp: quest.xp, stat: quest.stat };
-      App.toast(`+${quest.xp} XP`);
+      App.toast(`+${quest.xp} XP${Vision.tag(quest.stat)}`); // shows which line of my why it fed
       Game.sound("tick");
     }
 

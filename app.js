@@ -200,6 +200,7 @@ const App = {
     const streak = this.streak();
 
     document.getElementById("greet").textContent = Day.greeting();
+    document.getElementById("title-chip").textContent = Titles.current().name;
     document.getElementById("today-label").textContent = Day.label();
     document.getElementById("streak-chip").innerHTML =
       `<span class="flame"></span><b class="mono">${streak}</b><small>day${streak === 1 ? "" : "s"}</small>`;
@@ -340,6 +341,9 @@ const App = {
     Shop.init();
     Game.initJournal();
     Ascension.init();
+    Vision.init();
+    Titles.init();
+    Artifacts.init();
     this.initBackup();
     Tribe.initSettings();
     Tribe.initScreen();
@@ -351,6 +355,7 @@ const App = {
       const energy = e.target.closest("[data-energy]");
       if (energy) Game.setEnergy(Number(energy.dataset.energy));
       else if (e.target.closest("[data-act=journal-note]")) Game.openNote();
+      else if (e.target.closest("[data-act=vision]")) Vision.open();
       else if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
       else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);

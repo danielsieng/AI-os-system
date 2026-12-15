@@ -37,6 +37,7 @@
       <div>
         <div class="greet" id="greet">Good evening</div>
         <div class="date" id="today-label"></div>
+        <button class="title-chip" id="title-chip" aria-label="Your title"></button>
       </div>
       <div class="chips">
         <button class="streak shells" id="shell-chip" aria-label="Shell Shop"></button>
@@ -180,6 +181,7 @@
     <section class="members" id="tribe-members"></section>
     <div id="tribe-chief"></div>
     <section id="tribe-wall"></section>
+    <section id="tribe-cave"></section>
   </main>
 
   <!-- GYM (drawn by modules/gym.js) -->
@@ -367,6 +369,45 @@
     </form>
   </div>
 
+  <!-- Vision stone: read it, or carve it in my own words -->
+  <div class="sheet-wrap hidden" id="vision-sheet">
+    <div class="sheet panel vision-sheet">
+      <div class="label">Vision stone</div>
+      <div id="vs-read"></div>
+      <form id="vision-form" class="hidden">
+        <p class="small dim" id="vs-note"></p>
+        <label>My creed: who I'm becoming, and why
+          <textarea id="vs-creed" rows="3" maxlength="300" placeholder="In your own words"></textarea>
+        </label>
+        <label>Body line <input id="vs-body" type="text" maxlength="120" placeholder="What your body work is for"></label>
+        <label>Mindset line <input id="vs-mind" type="text" maxlength="120" placeholder="What your mind work is for"></label>
+        <label>Money line <input id="vs-money" type="text" maxlength="120" placeholder="Optional for now"></label>
+        <label>YouTube line <input id="vs-youtube" type="text" maxlength="120" placeholder="Optional for now"></label>
+        <div class="sheet-actions">
+          <button type="button" class="btn ghost" id="vs-cancel">Cancel</button>
+          <button type="submit" class="btn">Carve it</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Titles: progress, rename, history -->
+  <div class="sheet-wrap hidden" id="titles-sheet">
+    <div class="sheet panel">
+      <div class="label">Titles</div>
+      <div id="titles-body"></div>
+      <div class="sheet-actions"><button type="button" class="btn" id="ti-close">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Trophy cave: one artifact up close -->
+  <div class="sheet-wrap hidden" id="artifact-sheet">
+    <div class="sheet panel art-sheet">
+      <div id="art-body"></div>
+      <div class="sheet-actions"><button type="button" class="btn" id="art-close">Close</button></div>
+    </div>
+  </div>
+
   <!-- Night journal: optional note for tonight -->
   <div class="sheet-wrap hidden" id="journal-sheet">
     <form class="sheet panel" id="journal-form">
@@ -436,6 +477,8 @@
   <script src="modules/library.js"></script>
   <script src="modules/shop.js"></script>
   <script src="modules/ascension.js"></script>
+  <script src="modules/vision.js"></script>
+  <script src="modules/artifacts.js"></script>
   <script src="modules/game.js"></script>
   <script src="modules/tribe.js"></script>
   <script src="modules/village.js"></script>

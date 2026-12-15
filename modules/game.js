@@ -261,6 +261,10 @@ const Game = {
       this.sound("badge");
     }
 
+    // Titles from my last 14 nights, and artifacts from real wins.
+    if (Titles.check()) changed = true;
+    if (Artifacts.check()) changed = true;
+
     if (changed) Storage.save(App.data);
     this.checking = false;
   },
@@ -293,7 +297,7 @@ const Game = {
         <b class="mono">Lv ${s.level}</b>
         <span class="bar thin"><i style="width:${s.into}%;background:var(--c)"></i></span>
       </div>`).join("")}</div>`;
-    return council + this.journalHtml() + hunt + this.bossHtml() + stats;
+    return Vision.cardHtml() + council + this.journalHtml() + hunt + this.bossHtml() + stats;
   },
 
   // Night journal card: five big buttons, no typing needed.

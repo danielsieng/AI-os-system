@@ -130,6 +130,13 @@ const Tribe = {
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
       monthlyBoss: (({ name, strikes, need, daysLeft, thisWeek, won }) => ({ boss: name, strikes, strikesNeeded: need, daysLeft, struckThisWeek: thisWeek, won,
         rule: "One strike per week in which Daniel finishes at least one epic quest step" }))(Game.boss()),
+      visionStone: Vision.isEmpty() ? "Not carved yet" : {
+        creed: Vision.v.creed,
+        lines: Object.fromEntries(Vision.PHASES.filter(([id]) => Vision.v.lines[id]).map(([id, name]) => [name, Vision.v.lines[id]])),
+        carved: Vision.v.carved,
+      },
+      title: { current: Titles.current().name, earned: Titles.earned().map((p) => p.name), note: "Call Daniel by his current title now and then" },
+      artifacts: Artifacts.a.items.slice().sort((x, y) => (x.day > y.day ? 1 : -1)).slice(-8).map((x) => `${x.day}: ${Artifacts.KINDS[x.kind]}, ${x.detail}`),
       nightJournal: { scale: "energy 1 (drained) to 5 (fired up)", nights: Game.journal() },
       stats: Object.fromEntries(Game.stats().map((s) => [s.name, `level ${s.level}`])),
       epicQuests: Ascension.e.quests.map((q) => ({
@@ -613,6 +620,7 @@ const Tribe = {
     Village.render(document.getElementById("tribe-camp"));
     this.renderStats(true);
     document.getElementById("tribe-wall").innerHTML = Game.wallHtml();
+    Artifacts.render();
     this.mount(this.selected, document.getElementById("tribe-chief"));
   },
 
@@ -677,7 +685,8 @@ const Tribe = {
     this.redrawHomeExtra();
     const monday = Game.weekDays(key)[0] === key;
     const ask = "Nightly briefing: Daniel just opened the app. In under 70 words: greet him, say what matters most tonight from his quests, gym, supplements, reading, the weekly hunt and the monthly boss (if no strike yet this week, push an epic quest step), and end with one short push." +
-      (monday ? " It's a new week: start with a 2-sentence recap of last week (lastWeek data)." : "");
+      (monday ? " It's a new week: start with a 2-sentence recap of last week (lastWeek data)." : "") +
+      this.whyAsk();
     try {
       const res = await this.call("chief", [{ role: "user", content: ask }], true);
       const text = (res.content || []).filter((x) => x.type === "text").map((x) => x.text).join("\n").trim();
@@ -688,6 +697,20 @@ const Tribe = {
     }
     this.briefLoading = false;
     this.redrawHomeExtra();
+  },
+
+  // Tie the briefing to my vision stone. When I'm slipping (streak broken, or
+  // low energy in the night journal), Ugo reminds me of my own why, in my words.
+  whyAsk() {
+    if (Vision.isEmpty()) return " Daniel hasn't carved his vision stone yet; if it fits, nudge him once to carve it (Ascension banner, Vision stone card).";
+    const recent = Game.journal(3).map((j) => j.energy);
+    const lowEnergy = recent.length >= 2 && recent.reduce((a, b) => a + b, 0) / recent.length <= 2;
+    const hadStreak = Boolean(App.data.log[Day.previous(Day.previous(Day.key()))]?.bonus);
+    const broken = App.streak() === 0 && hadStreak;
+    const slipping = lowEnergy || broken;
+    return " Tie tonight's push to one line of his vision stone (visionStone data), quoting a few of his own words." +
+      (slipping ? ` He's been slipping (${[broken && "streak just broke", lowEnergy && "low energy in his night journal"].filter(Boolean).join(", ")}): gently remind him why he started, using his creed in his own words, not yours.` : "") +
+      ` Call him "${Titles.current().name}" once.`;
   },
 
   redrawHomeExtra() {
@@ -703,6 +726,7 @@ const Tribe = {
     document.getElementById("tribe-camp").addEventListener("click", (ev) => {
       const v = ev.target.closest(".villager");
       if (v) this.select(v.dataset.agent);
+      else if (ev.target.closest("[data-act=vision]")) Vision.open();
     });
     document.getElementById("tribe-members").addEventListener("click", (ev) => {
       const go = ev.target.closest("[data-go-agent]");

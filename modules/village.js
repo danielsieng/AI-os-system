@@ -71,6 +71,7 @@ const Village = {
       ${this.place("prop plot", 93, 47, this.HUTS.plot)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
       ${this.growthHtml()}
+      ${Vision.villageHtml()}
       <div class="fire v-fire${App.level().level >= 20 ? " big" : ""}" style="left:${this.FIRE[0]}%;top:${this.FIRE[1]}%" aria-hidden="true"><i></i><i></i><i></i></div>
       ${Object.keys(Tribe.AGENTS).map((a) => this.villagerHtml(a)).join("")}
       <p class="v-hint">${Tribe.enabled() ? "Tap a caveman to talk" : "The tribe is asleep"}</p>`;
