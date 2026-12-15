@@ -2,7 +2,7 @@
 // Keeps a copy of the app's files on the phone so it opens with no internet.
 // When you change any file, bump VERSION so phones fetch the new files.
 
-const VERSION = "aios-v18";
+const VERSION = "aios-v19";
 const FILES = [
   "./",
   "index.html",
@@ -27,6 +27,9 @@ const FILES = [
   "icons/icon-180.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "fonts/work-sans.woff2",
+  "fonts/caveat-brush.woff2",
+  "fonts/rubik-dirt.woff2",
 ];
 
 // First install: save all the files.
