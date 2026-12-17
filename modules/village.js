@@ -19,10 +19,11 @@ const Village = {
     scent: { home: [90, 52], work: [84, 57] },
     sleep: { home: [7, 79], work: [11, 84] },
     finance: { home: [57, 73], work: [60, 80] },
+    chef: { home: [93, 74], work: [57, 86] },
   },
 
   // Where each hut stands [x, y], so torches can go beside it as ranks grow.
-  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47], scent: [91, 47], sleep: [6, 61], finance: [64, 63] },
+  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47], scent: [91, 47], sleep: [6, 61], finance: [64, 63], chef: [95, 66] },
   FIRE: [50, 80],
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
   SPEED: 10, // % of the scene per second (a slow caveman stroll)
@@ -44,6 +45,7 @@ const Village = {
     gym: ["Rock heavy. Me lift anyway.", "Muscle grow. Ugh!", "Bonk need protein. Mammoth?"],
     supps: ["Me mix berries. Good for you.", "Fish oil smell bad. Still good.", "Tuk grind roots. Calm roots."],
     library: ["Scroll say: small steps, big mammoth.", "Me read by fire. Hmm.", "Knowledge is sharpest spear."],
+    chef: ["Rice on. Meat hot. Good.", "Four boxes. Two meals. Every night.", "No croissant! Me pack you food.", "Fire ready. Who hungry?"],
     finance: ["Pebble in, pebble out. Me count.", "Hundred pebbles a week. No more.", "Big buy? Sleep on it.", "Croissant again? Hmm."],
     sleep: ["Yaaawn. Bed by one.", "Me guard the sleep cave.", "One more episode? No. Bed.", "Sun up. Cave dark. Good."],
     scent: ["Sniff sniff. Smoke and amber.", "Wind smell like rain on rocks.", "Rare flower. Very niche."],
@@ -85,6 +87,8 @@ const Village = {
       ${this.place("hut scent-hut", 91, 47, this.HUTS.scent)}
       ${this.place("hut sleep-hut", 6, 61, this.HUTS.sleep)}
       ${this.place("hut finance-hut", 64, 63, this.HUTS.finance)}
+      ${this.place("hut chef-hut", 95, 66, this.HUTS.chef)}
+      ${this.place("prop pot", 58, 82, this.HUTS.pot)}
       ${this.place("prop incense", 84, 58, this.HUTS.incense)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
       ${this.worldHtml()}
@@ -310,6 +314,7 @@ const Village = {
     supps: { skin: "#c48a5e", fur: "#4f6b3a", tool: `<path d="M30.5 13l1.5 -8" stroke="#9a8f86" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="15" r="2.4" fill="#8a6a48"/>` },
     library: { skin: "#b98258", fur: "#4a3f5e", tool: `<rect x="29" y="5" width="6" height="10" rx="1.5" fill="#d8c39a"/><path d="M30.5 8h3M30.5 11h3" stroke="var(--c)" stroke-width="1"/>` },
     scent: { skin: "#c08a5f", fur: "#6a3f5a", tool: `<rect x="29.5" y="6" width="5" height="8" rx="1.6" fill="var(--c)" opacity="0.85"/><rect x="30.7" y="3.6" width="2.6" height="2.8" fill="#3a3a44"/>` },
+    chef: { skin: "#c98a5a", fur: "#8a4f34", tool: `<path d="M30.5 13l2 -10" stroke="#9a6a3c" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="32.8" cy="2.4" rx="2.4" ry="3" fill="#9a6a3c"/>` },
     finance: { skin: "#b37a4e", fur: "#5b5a3a", tool: `<circle cx="32" cy="9" r="3.6" fill="#8a8478"/><circle cx="30.5" cy="4.5" r="2.6" fill="var(--c)"/>` },
     sleep: { skin: "#c08a60", fur: "#3e4a5e", tool: `<circle cx="32" cy="4" r="3.4" fill="var(--c)" class="v-glow"/><path d="M33.5 1.5a3 3 0 1 0 1.5 4.5" fill="#3e4a5e"/>` },
     gym: { skin: "#a86a43", fur: "#8a5a3c", tool: `<path d="M30.5 13l3 -11" stroke="#f2ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="33.8" cy="1.5" r="2.6" fill="#f2ead8"/>` },
@@ -623,6 +628,24 @@ const Village = {
       <path class="door" d="M42 68Q45 50 50 47Q55 50 58 68Z" fill="#8fc1e8" opacity="0.35"/>
       <path class="door" d="M30 30a7 7 0 1 0 8 9a6 6 0 0 1-8-9z" fill="#8fc1e8"/>
       <circle cx="68" cy="28" r="1.2" fill="#e6e0d2"/><circle cx="74" cy="34" r="0.9" fill="#e6e0d2"/>
+    </svg>`,
+    // Fire cook: an open-sided cook shelter on poles, smoke hole, a smoked fish hanging.
+    chef: `<svg viewBox="0 0 80 80" aria-hidden="true">
+      <path d="M12 78V34M68 78V34" stroke="#6b4a2c" stroke-width="4"/>
+      <path d="M2 38L40 8l38 30Z" fill="#8a6a48"/>
+      <path d="M10 34L40 12l30 22" stroke="#6b4a2c" stroke-width="2" fill="none"/>
+      <path d="M36 12h8v-6h-8z" fill="#3a2a1d"/>
+      <path class="door" d="M40 4c-3-4 2-6 0-10" stroke="#d8cfc0" stroke-width="2" fill="none" opacity="0.6"/>
+      <path d="M30 40v10M50 40v12" stroke="#5a3f27" stroke-width="1.2"/>
+      <path d="M26 50q4-4 8 0q-4 4-8 0zM46 52q4-4 8 0q-4 4-8 0z" fill="#c08a5a"/>
+      <rect x="16" y="66" width="48" height="10" rx="3" fill="#5a544d"/>
+      <path class="door" d="M28 66q3-7 6 0M40 66q3-9 6 0" fill="#f0c08a" opacity="0.7"/>
+    </svg>`,
+    // Sizz's cooking pot by the fire.
+    pot: `<svg viewBox="0 0 30 24" aria-hidden="true">
+      <path d="M3 9h24q-1 13-12 13T3 9z" fill="#3a3531"/>
+      <ellipse cx="15" cy="9" rx="12" ry="3" fill="#56504a"/>
+      <path class="door" d="M10 6c-2-3 1-4 0-6M17 6c-2-3 1-4 0-6" stroke="#d8cfc0" stroke-width="1.4" fill="none" opacity="0.6"/>
     </svg>`,
     // Money keeper: a low stone hut with a flat counting rock out front,
     // piles of pebbles and tally marks on the wall.

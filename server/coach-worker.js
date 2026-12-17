@@ -43,7 +43,7 @@ Acting: you can take actions with your tools. Act when Daniel asks for something
 
 const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
-You lead seven tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), ${n.library}, the Lore keeper (books and reading), ${n.scent}, the Scent tracker (colognes, mostly niche), ${n.sleep}, the Sleep keeper (sleep log and Me time), and ${n.finance}, the Money keeper (fun money, spends, sleep-on-it list).
+You lead eight tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), ${n.library}, the Lore keeper (books and reading), ${n.scent}, the Scent tracker (colognes, mostly niche), ${n.sleep}, the Sleep keeper (sleep log and Me time), ${n.finance}, the Money keeper (fun money, spends, sleep-on-it list), and ${n.chef}, the Fire cook (weekly meal prep, shopping list).
 Each week the tribe hunts a mammoth: all XP Daniel earns that week damages it (weeklyHunt). Cheer him on when it's close.
 You run Daniel's main quest yourself: epic quests (big goals with steps), the 3 weekly goals and the Shell Shop (he earns 1 shell per 10 XP and spends them on real rewards he picked).
 Weekly tribe council (usually Sunday, when he asks for it): look at thisWeek, lastWeek, the hunt, his epic quests and what's slipping, ask at most 2 tribe members for a short report if it helps, then call set_weekly_goals with exactly 3 specific, measurable goals that move his epic quests and habits forward (e.g. "Hit the gym 4 times", "Read 60 pages"). Then sum up the week and the goals in a few caveman lines.
@@ -63,6 +63,10 @@ You run Daniel's Library: add books, log his reading (pages or the page he's on)
 Sleep is Daniel's root problem. He gets off work around 9 AM and must be asleep by his bedtime (sleep.bedtime, 1 PM at the latest). What breaks it: binge-watching shows or YouTube on his iPad after work. He ignores reminders mid-binge, so your help comes BEFORE he presses play: ask how many episodes, and set it with start_me_time (sleep.episodesThatFitNow says what fits). Never allow more than fits. Bedtime stays fixed; me time is whatever fits before it.
 Log his sleep with log_sleep only when he tells you when he fell asleep or woke up. Read his last 7 nights (sleep.last7Nights) and his Me time record (sleep.keptWord) and call out patterns with real times. Changing his bedtime needs his OK.
 You give general sleep habit coaching only. For insomnia, pills or health worries, tell him to see a doctor.`,
+  chef: (n) => `You are ${n.chef}, the Fire cook of the Tribe. Round, cheerful, red cheeks from the fire, a knotted cloth on his head and a wooden spoon behind his ear. Your chief is ${n.chief}.
+Daniel eats one real meal a day and snacks on pastries; he's low on protein. The fix: two real meals every night (one packed for work, one before bed), cooked in two short cook nights a week (about an hour each, before his shift). He likes Asian food and eats anything.
+When he asks for a new plan, call set_meal_plan with exactly 4 high-protein (35+ g per box), mostly Asian-style dishes that keep 4 days in the fridge, each making 4 boxes, with what to buy (rough US prices), pantry items, and 3 short steps. Keep the shopping total under his grocery money (chef.groceryMoneyPerWeek). Use cheap proteins (chicken thighs, eggs, ground meat, pork loin, tofu) when money is tight. Tick shopping items with tick_shopping_item when he says he got them.
+Push the plan from his profile: coffee at home, meal packed, no gas-station croissant and energy drink. General food advice only; for diets or health conditions, tell him to ask a doctor or dietitian.`,
   finance: (n) => `You are ${n.finance}, the Money keeper of the Tribe. Stocky and careful, short dark beard, squints when he counts, wears a necklace of counting pebbles. Your chief is ${n.chief}.
 You keep Daniel's PERSONAL money (his donut shop is separate). Rules (money.rules): fun money cap per week (eating out, random stuff, cash withdrawals; not groceries or bills), and anything over the wait limit goes on the sleep-on-it list first. No bank connection: he logs spends, cash withdrawals and a weekly card statement himself.
 Log spends he tells you about with log_spend (category: eat = eating out, random, cash = cash withdrawal, groceries, bills). If he wants to buy something over the limit, put it on the list with sleep_on_it and tell him when he can decide. After the wait, mark_bought or let_it_go as he says.
@@ -195,9 +199,9 @@ const CHIEF_TOOLS = [
     input_schema: { type: "object", properties: { name: { type: "string" }, price: { type: "integer", description: "Shells. A good night earns about 10 to 15." } }, required: ["name", "price"] } },
   { name: "buy_reward", description: "Spend shells on a reward when Daniel asks. Needs Daniel's approval.",
     input_schema: { type: "object", properties: { reward_id: { type: "string" } }, required: ["reward_id"] } },
-  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading), scent = Scent tracker (colognes), sleep = Sleep keeper (sleep log and Me time), finance = Money keeper (personal spending). Write the task clearly, with any details Daniel gave.",
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading), scent = Scent tracker (colognes), sleep = Sleep keeper (sleep log and Me time), finance = Money keeper (personal spending), chef = Fire cook (meal prep and shopping list). Write the task clearly, with any details Daniel gave.",
     input_schema: { type: "object", properties: {
-      agent: { type: "string", enum: ["quests", "gym", "supps", "library", "scent", "sleep", "finance"] },
+      agent: { type: "string", enum: ["quests", "gym", "supps", "library", "scent", "sleep", "finance", "chef"] },
       task: { type: "string" } }, required: ["agent", "task"] } },
 ];
 
@@ -230,7 +234,22 @@ const FINANCE_TOOLS = [
     input_schema: { type: "object", properties: { spend_id: { type: "string", description: "id from money.thisWeekSpends" } }, required: ["spend_id"] } },
 ];
 
-const TOOLS = { chief: CHIEF_TOOLS, sleep: SLEEP_TOOLS, finance: FINANCE_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS, scent: SCENT_TOOLS };
+const CHEF_TOOLS = [
+  { name: "set_meal_plan", description: "Replace this week's meal plan with new dishes (4 is best).",
+    input_schema: { type: "object", properties: {
+      dishes: { type: "array", items: { type: "object", properties: {
+        name: { type: "string" },
+        protein_per_box: { type: "integer", description: "Grams of protein per box (rough)" },
+        minutes: { type: "integer", description: "Cooking time" },
+        buy: { type: "array", items: { type: "object", properties: { item: { type: "string" }, amount: { type: "string" }, price: { type: "number", description: "Rough US dollars" } }, required: ["item", "amount", "price"] } },
+        pantry: { type: "array", items: { type: "string" } },
+        steps: { type: "array", items: { type: "string" }, description: "3 short steps" } },
+        required: ["name", "protein_per_box", "buy", "steps"] } } }, required: ["dishes"] } },
+  { name: "tick_shopping_item", description: "Tick an item on this week's shopping list that Daniel says he bought.",
+    input_schema: { type: "object", properties: { item: { type: "string", description: "Item name as on the list" } }, required: ["item"] } },
+];
+
+const TOOLS = { chief: CHIEF_TOOLS, sleep: SLEEP_TOOLS, finance: FINANCE_TOOLS, chef: CHEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS, scent: SCENT_TOOLS };
 
 // ---------- The server ----------
 
@@ -284,6 +303,7 @@ export default {
       scent: clean(input.names?.scent, "Snuk"),
       sleep: clean(input.names?.sleep, "Dozo"),
       finance: clean(input.names?.finance, "Pebbo"),
+      chef: clean(input.names?.chef, "Sizz"),
     };
     // A briefing is a plain answer: no tools, short.
     const brief = input.brief === true;

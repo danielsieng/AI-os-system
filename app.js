@@ -8,6 +8,7 @@ const MODULES = [
   { id: "quests", name: "Daily Quests", tab: "Quests", ready: true, icon: "M5 6h14M5 12h14M5 18h9" },
   { id: "gym", name: "Gym", ready: true, icon: "M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10" },
   { id: "sleep", name: "Sleep keeper", tab: "Sleep", ready: true, icon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5zM15 4h3l-3 3h3" },
+  { id: "chef", name: "Chef", ready: true, icon: "M4 11h16M5 11v5a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-5M9 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4" },
   { id: "mate", name: "Mate", ready: false, icon: "M4 20h16M6 20V10l6-5 6 5v10M10 20v-5h4v5" },
   { id: "tribe", name: "Tribe", ready: true, icon: "M12 3c2 3 4 4 4 7a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-2-1-4 0-6zM5 21l14-4M5 17l14 4" },
   { id: "supps", name: "Supplements", tab: "Supps", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
@@ -230,6 +231,7 @@ const App = {
     if (view === "library") Library.render(true);
     if (view === "sleep") Sleep.render();
     if (view === "finance") Finance.render();
+    if (view === "chef") Chef.render();
     if (view === "colognes") Colognes.render(true);
     if (view === "shop") Shop.render(true);
     if (view === "ascension") Ascension.render(true);
@@ -273,6 +275,7 @@ const App = {
       if (m.id === "library") badge = Library.statusText();
       if (m.id === "sleep") badge = Sleep.statusText();
       if (m.id === "finance") badge = Finance.statusText();
+      if (m.id === "chef") badge = Chef.statusText();
       if (m.id === "colognes") badge = Colognes.statusText();
       if (m.id === "supps") badge = `${Supps.takenCount()}/${Supps.items.length} taken`;
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
@@ -398,6 +401,7 @@ const App = {
     Library.init();
     Sleep.init();
     Finance.init();
+    Chef.init();
     Shop.init();
     Game.initJournal();
     Ascension.init();
@@ -472,6 +476,7 @@ const App = {
     else if (showing("library")) Library.render();
     else if (showing("sleep")) Sleep.render();
     else if (showing("finance")) Finance.render();
+    else if (showing("chef")) Chef.render();
     else if (showing("colognes")) Colognes.render();
     else if (showing("shop")) Shop.render();
     else if (showing("ascension")) Ascension.render();

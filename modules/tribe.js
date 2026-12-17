@@ -16,6 +16,7 @@ const Tribe = {
     scent: { role: "Scent tracker", color: "#f28fb0", module: "colognes" },
     sleep: { role: "Sleep keeper", color: "#8fc1e8", module: "sleep" },
     finance: { role: "Money keeper", color: "#b8c97a", module: "finance" },
+    chef: { role: "Fire cook", color: "#f0c08a", module: "chef" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
@@ -36,6 +37,7 @@ const Tribe = {
     scent: ["Find me an underrated niche scent", "What should I wear tonight?"],
     sleep: ["How many episodes fit today?", "How did I sleep this week?"],
     finance: ["How much fun money is left?", "Where did my money go this week?"],
+    chef: ["Make me a fresh plan for this week", "What do I pack tonight?"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -68,6 +70,7 @@ const Tribe = {
     if (agent === "scent") return App.data.colognes.items.filter((c) => c.researched).length * 25; // rank grows with colognes researched
     if (agent === "library") return Object.values(App.data.log).reduce((sum, d) => sum + (d.read || []).reduce((a, r) => a + r.xp, 0), 0);
     if (agent === "sleep") return Object.values(App.data.log).reduce((sum, d) => sum + (d.sleep || []).reduce((a, s) => a + s.xp, 0), 0);
+    if (agent === "chef") return Object.keys(App.data.chef.plan?.cooked || {}).length * 20; // grows with cook nights done this week
     if (agent === "finance") return Object.values(App.data.log).reduce((sum, d) => sum + (d.money || []).reduce((a, s) => a + s.xp, 0), 0) + App.data.finance.entries.length * 2; // grows with money wins and honest logging
     return xp.all;
   },
@@ -101,6 +104,7 @@ const Tribe = {
     if (agent === "scent") return Colognes.statusText();
     if (agent === "sleep") return Sleep.statusText();
     if (agent === "finance") return Finance.statusText();
+    if (agent === "chef") return Chef.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -141,6 +145,7 @@ const Tribe = {
       pagesReadTonight: Library.pagesToday(),
       sleep: Sleep.context(),
       money: Finance.context(),
+      chef: Chef.context(),
       thisWeek: Game.weekSummary(),
       lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
@@ -315,6 +320,8 @@ const Tribe = {
       case "sleep_on_it": return `Sleep on it: ${i.what} (${Finance.money(i.price || 0)})`;
       case "mark_bought": return `Bought after sleeping on it: ${App.data.finance.waits.find((w) => w.id === i.wait_id)?.what || "item"}`;
       case "let_it_go": return `Let it go: ${App.data.finance.waits.find((w) => w.id === i.wait_id)?.what || "item"}`;
+      case "set_meal_plan": return `New meal plan: ${(i.dishes || []).map((d) => d.name).join(", ")}`;
+      case "tick_shopping_item": return `Got ${i.item}`;
       case "delete_spend": { const e = App.data.finance.entries.find((x) => x.id === i.spend_id); return `Delete ${e ? `${Finance.money(e.amount)} ${e.what}` : "spend"}`; }
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
@@ -506,6 +513,20 @@ const Tribe = {
       App.save();
       return `Bedtime is now asleep by ${Sleep.clock(Sleep.bedtime())}.`;
     },
+    set_meal_plan({ dishes }) {
+      const p = Chef.setPlan(dishes);
+      App.save();
+      const l = Chef.list();
+      return `Plan saved: ${p.dishes.length} dishes, shopping about ${Finance.money(Math.round(l.total))} of ${Finance.money(App.data.finance.food)} grocery money.`;
+    },
+    tick_shopping_item({ item }) {
+      Chef.ensure();
+      const x = Chef.list().buy.find((b) => b.item.toLowerCase().includes(String(item || "").toLowerCase()));
+      if (!x) throw new Error("Not on this week's list");
+      if (!App.data.chef.plan.got[x.key]) Chef.toggleGot(x.key);
+      App.save();
+      return `Ticked ${x.item}.`;
+    },
     log_spend({ amount, what, category }) {
       if (Finance.CATS[category]?.fun && category !== "cash" && Number(amount) > App.data.finance.waitOver) {
         throw new Error(`Over $${App.data.finance.waitOver}: if he hasn't bought it yet, use sleep_on_it. If he already bought it, he can log it himself in Finance.`);
@@ -672,6 +693,7 @@ const Tribe = {
     else if (showing("library")) Library.render();
     else if (showing("sleep")) Sleep.render();
     else if (showing("finance")) Finance.render();
+    else if (showing("chef")) Chef.render();
     else if (showing("colognes")) Colognes.render();
     else if (showing("ascension")) Ascension.render();
     else if (showing("shop")) Shop.render();
@@ -987,6 +1009,20 @@ const Tribe = {
       <path d="M28 42c2 1.5 6 1.5 8 0" stroke="#b37a4e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M17 51q15 9 30 0" stroke="#6b4a2c" stroke-width="1.2" fill="none"/>
       <circle cx="20" cy="53" r="2" fill="#a9a39a"/><circle cx="25" cy="55.6" r="2" fill="var(--c)"/><circle cx="32" cy="56.6" r="2.2" fill="#a9a39a"/><circle cx="39" cy="55.6" r="2" fill="var(--c)"/><circle cx="44" cy="53" r="2" fill="#a9a39a"/></svg>`,
+    // Fire cook: round, cheerful, cheeks red from the fire, a knotted cloth
+    // tied over his head, a wooden spoon tucked behind one ear.
+    chef: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M8 62c2-10 11-14 24-14s22 4 24 14z" fill="#8a4f34"/>
+      <path d="M22 50h20l-2 12H24z" fill="#efe3cc" opacity="0.9"/>
+      <ellipse cx="32" cy="34" rx="16" ry="15" fill="#c98a5a"/>
+      <path d="M15 28c0-10 7-16 17-16s17 6 17 16c-4-3-10-5-17-5s-13 2-17 5z" fill="var(--c)"/>
+      <path d="M46 22c4-2 7 0 7 3-3 0-5 1-6 3z" fill="var(--c)"/>
+      <path d="M12 30l9-14" stroke="#9a6a3c" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="11" cy="31.5" rx="2.6" ry="3.4" fill="#9a6a3c"/>
+      <path d="M23 32c1.5-2 4.5-2 6 0M35 32c1.5-2 4.5-2 6 0" stroke="#120c07" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="22" cy="38" r="3" fill="#e0604f" opacity="0.45"/><circle cx="42" cy="38" r="3" fill="#e0604f" opacity="0.45"/>
+      <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M24 42c4 5 12 5 16 0" stroke="#6b3b1d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M22 41c3-2 6-2 10 0 4-2 7-2 10 0" stroke="#3a2718" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
     // Scent tracker: lean, with a big hooked nose for sniffing the wind, a dark
     // topknot with a pink flower in it, half-closed eyes (smelling), shell earring.
     scent: `<svg viewBox="0 0 64 64" aria-hidden="true">

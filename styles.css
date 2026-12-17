@@ -24,6 +24,8 @@
   --on-moon: #10151d;     /* text on moon-blue buttons */
   --pebble: #b8c97a;      /* Finance: lichen-green pebbles */
   --on-pebble: #161a0c;   /* text on pebble buttons */
+  --rice: #f0c08a;        /* Chef: toasted rice */
+  --on-rice: #24160a;     /* text on rice buttons */
   --glow: 0 0 14px rgba(224, 151, 63, 0.28); /* firelight, softer than neon */
   --radius: 22px 14px 26px 16px; /* uneven corners, like painted shapes */
   --font: "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -492,6 +494,8 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .scent-hut { width: 15%; z-index: 46; }
 .sleep-hut { width: 13%; z-index: 60; }
 .finance-hut { width: 11%; z-index: 62; }
+.chef-hut { width: 10%; z-index: 64; }
+.pot { width: 6%; z-index: 81; }
 .incense { width: 4%; z-index: 58; }
 .incense .smoke { animation: smoke 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .scrolls { width: 7%; z-index: 60; }
@@ -549,6 +553,7 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .villager.working.a-library .v-head { animation: nod 0.9s ease-in-out infinite alternate; }
 .villager.working.a-scent .a1 { transform: rotate(-130deg); }
 .villager.working.a-scent .v-head { animation: sniff 0.35s ease-in-out infinite alternate; }
+.villager.working.a-chef .a1 { animation: grind 0.35s ease-in-out infinite alternate; }
 .villager.working.a-finance .a1 { animation: grind 0.5s ease-in-out infinite alternate; }
 .villager.working.a-sleep .a1 { transform: rotate(-150deg); }
 .villager.working.a-sleep .v-head { animation: nod 1.4s ease-in-out infinite alternate; }
@@ -975,3 +980,21 @@ body {
 .fi-wk small { font-size: 11px; color: var(--dim); }
 .fi-warn { color: var(--xp); }
 .fi-warn:empty { display: none; }
+
+/* ---------- Chef (modules/chef.js) ---------- */
+.ch-c { color: var(--rice); }
+.ch-btn { background: var(--rice); color: var(--on-rice); }
+.ch-btn.ghost { background: transparent; color: var(--rice); border-color: color-mix(in srgb, var(--rice) 50%, transparent); }
+.ch-tonight, .ch-session { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.ch-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ch-two div { display: flex; flex-direction: column; gap: 2px; }
+.ch-two b, .ch-dish b { font-family: var(--hand); font-weight: 400; font-size: 20px; line-height: 1.15; }
+.ch-dishes, .ch-list { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
+.ch-dish { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ch-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); }
+.ch-item.got > span:nth-child(2) { text-decoration: line-through; opacity: 0.55; }
+.ch-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--rice); }
+.ch-item.got .ch-dot { background: var(--rice); }
+.ch-pantry { padding: 8px 0; }
+.ch-session ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.ch-session.done { opacity: 0.7; }

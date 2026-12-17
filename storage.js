@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 12,
+  VERSION: 13,
 
   // What a brand-new app starts with.
   fresh() {
@@ -207,6 +207,13 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
       data.version = 12;
     }
     if (!data.tribe.names.finance) data.tribe.names.finance = "Pebbo";
+
+    // Version 12 -> 13: the Chef and Sizz. The plan is made the first time the Chef opens.
+    if (data.version < 13) {
+      if (!data.chef) data.chef = { plan: null, shuffle: 0 };
+      data.version = 13;
+    }
+    if (!data.tribe.names.chef) data.tribe.names.chef = "Sizz";
     return data;
   },
 
