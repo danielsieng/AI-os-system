@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 10,
+  VERSION: 11,
 
   // What a brand-new app starts with.
   fresh() {
@@ -191,6 +191,13 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
       if (legs && legs.exercises.join("|") === this.OLD_LEGS.join("|")) legs.exercises = this.EASY_LEGS.slice();
       data.version = 10;
     }
+
+    // Version 10 -> 11: the Sleep keeper and Dozo. Bedtime "13:00" = asleep by 1 PM.
+    if (data.version < 11) {
+      if (!data.sleep) data.sleep = { bedtime: "13:00", windDown: 15, episodeMin: 30, nights: [], metime: [] };
+      data.version = 11;
+    }
+    if (!data.tribe.names.sleep) data.tribe.names.sleep = "Dozo";
     return data;
   },
 

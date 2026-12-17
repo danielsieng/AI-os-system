@@ -20,6 +20,8 @@
   --text: #efe3cc;        /* bone white */
   --dim: #a8957b;         /* faded charcoal */
   --danger: #e8644a;
+  --moon: #8fc1e8;        /* Sleep keeper: moonlight blue */
+  --on-moon: #10151d;     /* text on moon-blue buttons */
   --glow: 0 0 14px rgba(224, 151, 63, 0.28); /* firelight, softer than neon */
   --radius: 22px 14px 26px 16px; /* uneven corners, like painted shapes */
   --font: "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -486,6 +488,7 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .supps-hut { width: 17%; z-index: 48; }
 .library-hut { width: 13%; z-index: 47; }
 .scent-hut { width: 15%; z-index: 46; }
+.sleep-hut { width: 13%; z-index: 60; }
 .incense { width: 4%; z-index: 58; }
 .incense .smoke { animation: smoke 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .scrolls { width: 7%; z-index: 60; }
@@ -543,6 +546,8 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .villager.working.a-library .v-head { animation: nod 0.9s ease-in-out infinite alternate; }
 .villager.working.a-scent .a1 { transform: rotate(-130deg); }
 .villager.working.a-scent .v-head { animation: sniff 0.35s ease-in-out infinite alternate; }
+.villager.working.a-sleep .a1 { transform: rotate(-150deg); }
+.villager.working.a-sleep .v-head { animation: nod 1.4s ease-in-out infinite alternate; }
 .villager.working.a-supps .a1 { animation: grind 0.3s ease-in-out infinite alternate; }
 .villager.working.a-gym .v-rock { display: block; animation: lift 0.9s ease-in-out infinite alternate; }
 .villager.working.a-gym .arm { transform: rotate(180deg); }
@@ -914,3 +919,33 @@ body {
 .toast { font-family: var(--hand); font-size: 18px; }
 .wall { background: linear-gradient(160deg, #3a2d24, #241b15); border-color: #4a3a2c; }
 .badge { color: #6e5d4c; }
+
+/* ---------- Sleep keeper (modules/sleep.js) ---------- */
+.sl-c { color: var(--moon); }
+.sl-log, .sl-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.sl-card { width: 100%; text-align: left; }
+.sl-card b { font-family: var(--hand); font-weight: 400; font-size: 21px; }
+.sl-card.on { border-color: var(--moon); }
+.sl-card.late { border-color: var(--blood); }
+.sl-bed { position: relative; display: flex; flex-direction: column; gap: 2px; padding-right: 48px; }
+.sl-bed .q-edit { position: absolute; right: 0; top: 0; }
+.sl-big { font-family: var(--hand); font-weight: 400; font-size: 26px; line-height: 1.15; }
+.sl-row { display: flex; gap: 8px; }
+.sl-row.wrap { flex-wrap: wrap; }
+.sl-row.big .sl-btn { flex: 1; min-height: 56px; font-size: 18px; }
+.sl-btn { min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 14px; background: var(--moon); color: var(--on-moon); font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+.sl-btn.ghost { background: transparent; color: var(--moon); border: 2px solid color-mix(in srgb, var(--moon) 50%, transparent); }
+.sl-btn.small { font-size: 14px; padding: 6px 12px; }
+.sl-btn small { font-weight: 400; font-size: 12px; opacity: 0.85; }
+.sl-btn:disabled { opacity: 0.35; }
+.sl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sl-grid .sl-btn { min-height: 64px; font-size: 20px; }
+.sl-ask, .sl-fixes { display: flex; flex-direction: column; gap: 8px; }
+.sl-fix { display: flex; align-items: center; gap: 8px; }
+.sl-fix > span { flex: 1; }
+.sl-nights { padding: 6px 16px; }
+.sl-night { display: grid; grid-template-columns: 1fr auto 48px; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.sl-night:last-child { border-bottom: 0; }
+.sl-night b { text-align: right; }
+.sl-night.good span:first-child::before { content: "● "; color: #a6e36b; }
+.sl-night.bad span:first-child::before { content: "● "; color: #ff7a59; }

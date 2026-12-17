@@ -14,10 +14,11 @@ const Tribe = {
     supps: { role: "Medicine man", color: "#a6e36b", module: "supps" },
     library: { role: "Lore keeper", color: "#b39dff", module: "library" },
     scent: { role: "Scent tracker", color: "#f28fb0", module: "colognes" },
+    sleep: { role: "Sleep keeper", color: "#8fc1e8", module: "sleep" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne", "set_bedtime"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -32,6 +33,7 @@ const Tribe = {
     supps: ["What's left to take tonight?", "What does each one do?"],
     library: ["What should I read next?", "Quiz me on my notes"],
     scent: ["Find me an underrated niche scent", "What should I wear tonight?"],
+    sleep: ["How many episodes fit today?", "How did I sleep this week?"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -63,6 +65,7 @@ const Tribe = {
     if (agent === "supps") return this.suppsXp();
     if (agent === "scent") return App.data.colognes.items.filter((c) => c.researched).length * 25; // rank grows with colognes researched
     if (agent === "library") return Object.values(App.data.log).reduce((sum, d) => sum + (d.read || []).reduce((a, r) => a + r.xp, 0), 0);
+    if (agent === "sleep") return Object.values(App.data.log).reduce((sum, d) => sum + (d.sleep || []).reduce((a, s) => a + s.xp, 0), 0);
     return xp.all;
   },
 
@@ -93,6 +96,7 @@ const Tribe = {
     if (agent === "supps") return Supps.statusText();
     if (agent === "library") return Library.statusText();
     if (agent === "scent") return Colognes.statusText();
+    if (agent === "sleep") return Sleep.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -131,6 +135,7 @@ const Tribe = {
         notes: b.notes.slice(-3).map((n) => n.text.slice(0, 150)),
       })),
       pagesReadTonight: Library.pagesToday(),
+      sleep: Sleep.context(),
       thisWeek: Game.weekSummary(),
       lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
@@ -298,6 +303,9 @@ const Tribe = {
       case "save_cologne": return `Researched ${i.name}${i.house ? ` by ${i.house}` : ""}${i.verdict ? ` · ${Colognes.VERDICTS[i.verdict] || i.verdict}` : ""}`;
       case "move_cologne": return `Moved ${co ? co.name : "cologne"} to ${Colognes.STATUS[i.list] || i.list}`;
       case "delete_cologne": return `Delete ${co ? co.name : "cologne"} from the shop`;
+      case "log_sleep": return `Logged sleep${i.asleep_at ? ` · asleep ${i.asleep_at}` : ""}${i.woke_at ? ` · woke ${i.woke_at}` : ""}`;
+      case "start_me_time": return `Me time: ${i.episodes} × ${i.minutes_per_episode} min`;
+      case "set_bedtime": return `Change bedtime to asleep by ${i.time}`;
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -463,6 +471,31 @@ const Tribe = {
       App.save();
       return "Deleted.";
     },
+    // Times come as "HH:MM" (24-hour); each means the most recent such moment.
+    log_sleep({ asleep_at, woke_at }) {
+      const t = (x) => { const v = Sleep.hhmm(x); if (isNaN(v.h) || v.h > 23 || v.m > 59) throw new Error("Use HH:MM, 24-hour"); return v; };
+      if (!asleep_at && !woke_at) throw new Error("Give asleep_at or woke_at");
+      const woke = woke_at ? Sleep.lastAt(t(woke_at)) : null;
+      const asleep = asleep_at ? Sleep.lastAt(t(asleep_at), woke || Date.now()) : null;
+      let n = Sleep.open();
+      if (asleep && !n) n = Sleep.asleepNow(asleep);
+      if (n && asleep) { n.asleep = asleep; Sleep.syncXp(n); }
+      if (woke) { n = Sleep.awakeNow(woke); if (asleep && !n.asleep) { n.asleep = asleep; Sleep.syncXp(n); } }
+      App.save();
+      return `Logged. ${n.asleep ? `Asleep ${Sleep.clock(n.asleep)}${Sleep.onTarget(n) ? " (on time)" : " (late)"}` : ""}${n.woke ? `, woke ${Sleep.clock(n.woke)}` : ""}.`;
+    },
+    start_me_time({ episodes, minutes_per_episode }) {
+      const m = Sleep.startMeTime(episodes, minutes_per_episode);
+      App.save();
+      return `Me time set: stop at ${Sleep.clock(m.stopAt)}.`;
+    },
+    set_bedtime({ time }) {
+      const v = Sleep.hhmm(time);
+      if (isNaN(v.h) || v.h > 23 || v.m > 59) throw new Error("Use HH:MM, 24-hour");
+      Sleep.s.bedtime = `${v.h}:${String(v.m).padStart(2, "0")}`;
+      App.save();
+      return `Bedtime is now asleep by ${Sleep.clock(Sleep.bedtime())}.`;
+    },
     save_cologne(input) {
       const { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, list } = input;
       const c = Colognes.save(null, { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, status: list });
@@ -598,6 +631,7 @@ const Tribe = {
     else if (showing("gym")) Gym.render();
     else if (showing("supps")) Supps.render();
     else if (showing("library")) Library.render();
+    else if (showing("sleep")) Sleep.render();
     else if (showing("colognes")) Colognes.render();
     else if (showing("ascension")) Ascension.render();
     else if (showing("shop")) Shop.render();
@@ -773,7 +807,7 @@ const Tribe = {
 
   redrawHomeExtra() {
     if (document.getElementById("view-home").classList.contains("hidden")) return;
-    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + Game.homeHtml();
   },
 
   initScreen() {
@@ -881,6 +915,21 @@ const Tribe = {
       <circle cx="21" cy="38" r="1.6" fill="#b07ae0"/><circle cx="24" cy="40" r="1.3" fill="#b07ae0"/><circle cx="43" cy="38" r="1.6" fill="#b07ae0"/><circle cx="40" cy="40" r="1.3" fill="#b07ae0"/>
       <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M27 42c2 3 8 3 10 0" stroke="#6b3b1d" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+    // Sleep keeper: a sleepy old caveman with droopy eyes, a floppy fur
+    // nightcap with a glowing moon-stone tassel, and a short grey beard.
+    sleep: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M10 62c2-9 10-13 22-13s20 4 22 13z" fill="#3e4a5e"/>
+      <path d="M12 58c4-2 6 0 9-3 3 3 6 0 9-2 3 2 6 0 9 2 3-2 6 0 9 3" stroke="#2c3546" stroke-width="2" fill="none"/>
+      <ellipse cx="32" cy="34" rx="14" ry="15" fill="#c08a60"/>
+      <path d="M17 30C15 16 24 9 34 10c9 1 15 7 14 17-5-5-11-7-17-7-6 0-10 4-14 10z" fill="#55607a"/>
+      <path d="M44 16c6 2 10 8 11 16" stroke="#55607a" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <circle cx="55" cy="35" r="3.6" fill="var(--c)"/>
+      <path d="M17 28c4-3 10-4 15-4s11 1 15 4" stroke="#e6e0d2" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <path d="M22 33c2 2 6 2 8 0M34 33c2 2 6 2 8 0" stroke="#120c07" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M23 37c2 1 5 1 7 0M35 37c2 1 5 1 7 0" stroke="#9c6a45" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M31 36l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M20 41c1 9 6 13 12 13s11-4 12-13c-3 2-7 3-12 3s-9-1-12-3z" fill="#bdb7ad"/>
+      <ellipse cx="32" cy="45" rx="2.6" ry="3" fill="#4a2a18"/></svg>`,
     // Scent tracker: lean, with a big hooked nose for sniffing the wind, a dark
     // topknot with a pink flower in it, half-closed eyes (smelling), shell earring.
     scent: `<svg viewBox="0 0 64 64" aria-hidden="true">
