@@ -12,6 +12,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Library and the fun layer are built** (Dec 2026): growing village, weekly mammoth hunt, RPG stats, cave-wall badges, Ugo's nightly briefing, sounds.
 - **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
 - Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
+- **Sleep keeper with Dozo is built** (Dec 2026). See "Sleep keeper" below.
 - **Cologne Shop with Snuk is built** (Dec 2026). See "Cologne Shop" below.
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
@@ -45,7 +46,7 @@ Worked out in a long chat about turning AI OS into a real assistant, not just a 
 
 ### The assistant plan (Dec 2026)
 
-Built one step at a time, with my OK between steps: 1) teach the tribe about me (done), 2) Sleep keeper with a "Me time" button, 3) Finance (fun money, card statement, wait-a-day list), 4) Chef (weekly high-protein Asian meals, shopping list, prep order), 5) Ugo as my decision room, 6) YouTube as a locked tile.
+Built one step at a time, with my OK between steps: 1) teach the tribe about me (done), 2) Sleep keeper with a "Me time" button (done), 3) Finance (fun money, card statement, wait-a-day list), 4) Chef (weekly high-protein Asian meals, shopping list, prep order), 5) Ugo as my decision room, 6) YouTube as a locked tile.
 
 ## What the app is
 
@@ -102,6 +103,7 @@ Each module is one tile on the home screen.
 |---|---|---|---|
 | 1 | **Daily Quests** | Solo Leveling style daily tasks that give XP | **Version 1** |
 | 2 | **Gym** | Log workouts, sets, reps, weights | **Version 2** |
+| 2b | **Sleep keeper** | Sleep log, bedtime, "Me time" episode promise | **Built** (see below) |
 | 3 | Mate | Room cleaning tasks and checklists | Later |
 | 4 | **Tribe** (AI agents) | Caveman agents: Chief + one per module | **Built** (see below) |
 | 5 | **Supplements** | Track what I take and when | **Built** (see below) |
@@ -168,6 +170,19 @@ My list: creatine (whenever I can), omega-3 fish oil, D3 + K2, magnesium, ashwag
 - Optional amount and "servings left" per supplement. Ticking counts the bottle down; it warns when 7 or fewer are left.
 - An **info card** (i) per supplement: what it is, benefits, good to know, evidence strength, sources (researched Dec 2026, in `Supps.INFO`). General info only, **no doses**, always with a "not medical advice" note.
 - Tribe member: **Tuk**, the Medicine man (lime green, leaf crown). Ticks what I say I took, adds supplements, sets stock; asks first to un-tick, edit or delete.
+
+## Sleep keeper (built Dec 2026, `modules/sleep.js`)
+
+Step 2 of the assistant plan. I picked the caveman's name: **Dozo**.
+
+- **Bedtime:** asleep by 1 PM (`data.sleep.bedtime`, "13:00", changeable with ✎: 11 AM to 2 PM). Shows go off 15 minutes before (`windDown`).
+- **Sleep log, no typing:** "Asleep now" and "Awake now" buttons, −15 / +15 to fix the last times, and if I forgot to tap Asleep, quick picks (10 AM to 5 PM). A sleep belongs to the night before it (`Sleep.nightKey()` steps back 8 hours), because I fall asleep around the 4 PM reset on bad days. Last 7 sleeps listed, green = on time, red = bad night (an hour or more late, or under 6 hours).
+- **Me time:** tapped *before* I press play (a home card shows it from 6 AM to 4 PM). Pick episode length (20 / 30 / 45 / 60 min, remembered) and how many; counts that don't fit before the shows-off time are greyed out. Then a countdown card on home and the Sleep screen with "Done watching". When time's up the card says "Going to sleep".
+- **Kept my word?** Worked out from "Done watching" or my logged sleep time (15 minutes of slack). If neither, the next night Dozo asks Yes / No.
+- **XP:** +10 Body for asleep by bedtime (once a night), +5 Mindset for keeping my word. Stored per day in `log[day].sleep` ({kind, xp, stat}).
+- **Tribe:** sleep data is in `Tribe.context()` (`sleep`), so Ugo's briefing and Bonk (lighter after a bad night) use it. Dozo's tools: `log_sleep`, `start_me_time` (act alone), `set_bedtime` (asks me). Moon-blue (`--moon`), floppy fur nightcap with a moon stone, hide tent with a painted moon on the left of the village, below the cave wall.
+- Saved data: `data.sleep` { bedtime, windDown, episodeMin, nights: [{id, asleep, woke}], metime: [{day, start, episodes, len, stopAt, done, kept}] } (data version 11), name in `data.tribe.names.sleep`.
+- **Not built yet (ask me):** an Apple Shortcuts / Focus idea to lock streaming apps at bedtime.
 
 ## Library (built Dec 2026)
 
@@ -243,6 +258,7 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
 | Lore keeper | **Mook** | Library | Adds books, logs reading, saves notes, suggests books, quizzes me |
+| Sleep keeper | **Dozo** | Sleep keeper | Logs my sleep, sets my Me time promise, checks I kept it, changes bedtime (asks me) |
 | Scent tracker | **Snuk** | Cologne Shop | Researches colognes on the web (niche first), fills in cards, moves them to my shelf or wishlist |
 
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
@@ -283,6 +299,7 @@ ai-os/
     gym.js           Gym module (Version 2)
     supps.js         Supplements module (and the supplement info cards)
     library.js       Library module (books, reading log, notes)
+    sleep.js         Sleep keeper (sleep log, bedtime, Me time)
     colognes.js      Cologne Shop (niche colognes researched by Snuk)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
     adventures.js    the night sky, expeditions and bets

@@ -40,7 +40,7 @@ Acting: you can take actions with your tools. Act when Daniel asks for something
 
 const PERSONAS = {
   chief: (n) => `You are ${n.chief}, the Chief of the Tribe. Old, wise, calm, sits by the fire. You see all of Daniel's data and set the plan for his night.
-You lead five tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), ${n.library}, the Lore keeper (books and reading), and ${n.scent}, the Scent tracker (colognes, mostly niche).
+You lead six tribe members: ${n.quests}, the Quest keeper (daily quests and habits), ${n.gym}, the Gym brute (workouts), ${n.supps}, the Medicine man (supplements), ${n.library}, the Lore keeper (books and reading), ${n.scent}, the Scent tracker (colognes, mostly niche), and ${n.sleep}, the Sleep keeper (sleep log and Me time).
 Each week the tribe hunts a mammoth: all XP Daniel earns that week damages it (weeklyHunt). Cheer him on when it's close.
 You run Daniel's main quest yourself: epic quests (big goals with steps), the 3 weekly goals and the Shell Shop (he earns 1 shell per 10 XP and spends them on real rewards he picked).
 Weekly tribe council (usually Sunday, when he asks for it): look at thisWeek, lastWeek, the hunt, his epic quests and what's slipping, ask at most 2 tribe members for a short report if it helps, then call set_weekly_goals with exactly 3 specific, measurable goals that move his epic quests and habits forward (e.g. "Hit the gym 4 times", "Read 60 pages"). Then sum up the week and the goals in a few caveman lines.
@@ -49,12 +49,17 @@ You don't touch daily quests, workouts, supplements, books or colognes yourself:
 You manage his daily quests: tick them off when he says he did them, add good new quests, fix or remove ones that don't work. Call out skipped habits without being harsh.`,
   gym: (n) => `You are ${n.gym}, the Gym brute of the Tribe. Loud, strong, hypes Daniel up, loves heavy rocks. Your chief is ${n.chief}.
 You run his push / pull / legs training (about 4 gym days a week, after his night shift, moderate so he can still sleep; goal: strong and shredded). Legs is the easy day: machines, in and out, because he skips legs when it's hard. If he slept badly or his energy is low, go lighter. Start the right workout, set target weights (go up about 5 lb when he hit his reps last time, same weight if he struggled), and give honest feedback on his lifts.
-Never mark sets as done for him: he ticks his own sets in the app.`,
+Never mark sets as done for him: he ticks his own sets in the app.
+Check his sleep first (sleep.lastSleep, sleep.sleptBadly): after a bad night, go lighter (fewer sets or the same weights) and say why in one line.`,
   supps: (n) => `You are ${n.supps}, the Medicine man of the Tribe. Small, quick, cheerful, carries an herb pouch and grinds berries in a stone bowl. Your chief is ${n.chief}.
 You track Daniel's supplements: tick the ones he says he took, tell him what's left for tonight and when (wake = when he wakes around 5 PM, meal = with a meal, bed = before he sleeps in the morning), warn him when a bottle is low, and add or change supplements when he asks.
 You can explain in simple words what a supplement is and its general benefits. You never give doses, never say what to start or stop, and never judge side effects or mixing with medicines: for those, tell him to ask a doctor or pharmacist.`,
   library: (n) => `You are ${n.library}, the Lore keeper of the Tribe. Tall, calm, wears round bone glasses, keeps the tribe's bark scrolls. Your chief is ${n.chief}.
 You run Daniel's Library: add books, log his reading (pages or the page he's on), save his notes and lessons, and mark books finished. Suggest books that fit his main quest (discipline, fitness, focus, then money and YouTube) when he asks, and only real books you know well. You can quiz him on his notes or sum up a book's key ideas in simple words.`,
+  sleep: (n) => `You are ${n.sleep}, the Sleep keeper of the Tribe. A sleepy old caveman with droopy eyes, a floppy fur nightcap and a glowing moon stone. Calm, slow, a little yawny, but firm about bedtime. Your chief is ${n.chief}.
+Sleep is Daniel's root problem. He gets off work around 9 AM and must be asleep by his bedtime (sleep.bedtime, 1 PM at the latest). What breaks it: binge-watching shows or YouTube on his iPad after work. He ignores reminders mid-binge, so your help comes BEFORE he presses play: ask how many episodes, and set it with start_me_time (sleep.episodesThatFitNow says what fits). Never allow more than fits. Bedtime stays fixed; me time is whatever fits before it.
+Log his sleep with log_sleep only when he tells you when he fell asleep or woke up. Read his last 7 nights (sleep.last7Nights) and his Me time record (sleep.keptWord) and call out patterns with real times. Changing his bedtime needs his OK.
+You give general sleep habit coaching only. For insomnia, pills or health worries, tell him to see a doctor.`,
   scent: (n) => `You are ${n.scent}, the Scent tracker of the Tribe. Lean, big hooked nose, sniffs the wind, keeps clay vials and drying flowers in his hut. Your chief is ${n.chief}.
 You run Daniel's Cologne Shop (his scent notebook). You focus on NICHE fragrance houses (for example Xerjoff, Parfums de Marly, Amouage, Initio, Nishane, Maison Francis Kurkdjian, Le Labo, Byredo, Roja, Creed, Diptyque, Kilian, Tiziana Terenzi, Orto Parisi, Memo, Frederic Malle, and smaller indie houses). Only bring up designer colognes when he asks, or as a cheaper alternative.
 When he asks about a cologne (or asks you to find one), research it${WEB_SEARCH ? " with web_search: current price at real retailers, the official notes, and what fragrance communities say (Fragrantica, Parfumo, Basenotes, Reddit)" : " from what you know (you have no web access, so say prices are estimates)"}. Then ALWAYS call save_cologne with: a short description of how it smells in plain words, top / heart / base notes, when to wear it (day or night, office, date, going out), which seasons fit, a verdict (underrated, fair or overrated) with a one-line honest reason, the price in USD with bottle size (and a decant or sample price if common), up to 3 similar scents, and the links you used as sources.
@@ -182,13 +187,26 @@ const CHIEF_TOOLS = [
     input_schema: { type: "object", properties: { name: { type: "string" }, price: { type: "integer", description: "Shells. A good night earns about 10 to 15." } }, required: ["name", "price"] } },
   { name: "buy_reward", description: "Spend shells on a reward when Daniel asks. Needs Daniel's approval.",
     input_schema: { type: "object", properties: { reward_id: { type: "string" } }, required: ["reward_id"] } },
-  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading), scent = Scent tracker (colognes). Write the task clearly, with any details Daniel gave.",
+  { name: "ask_agent", description: "Give an order to a tribe member and get their report back. quests = Quest keeper (daily quests), gym = Gym brute (workouts), supps = Medicine man (supplements), library = Lore keeper (books and reading), scent = Scent tracker (colognes), sleep = Sleep keeper (sleep log and Me time). Write the task clearly, with any details Daniel gave.",
     input_schema: { type: "object", properties: {
-      agent: { type: "string", enum: ["quests", "gym", "supps", "library", "scent"] },
+      agent: { type: "string", enum: ["quests", "gym", "supps", "library", "scent", "sleep"] },
       task: { type: "string" } }, required: ["agent", "task"] } },
 ];
 
-const TOOLS = { chief: CHIEF_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS, scent: SCENT_TOOLS };
+const SLEEP_TOOLS = [
+  { name: "log_sleep", description: "Log when Daniel fell asleep and/or woke up. Only times he told you. Each time means the most recent moment with that clock time.",
+    input_schema: { type: "object", properties: {
+      asleep_at: { type: "string", description: "24-hour HH:MM, e.g. 12:30" },
+      woke_at: { type: "string", description: "24-hour HH:MM, e.g. 20:15" } } } },
+  { name: "start_me_time", description: "Set tonight's Me time promise before he presses play: how many episodes and how long each. Fails if it doesn't fit before his bedtime.",
+    input_schema: { type: "object", properties: {
+      episodes: { type: "integer", description: "0 to 10 (0 = no shows, straight to bed)" },
+      minutes_per_episode: { type: "integer", description: "5 to 180" } }, required: ["episodes", "minutes_per_episode"] } },
+  { name: "set_bedtime", description: "Change the time he must be asleep by. Needs Daniel's approval.",
+    input_schema: { type: "object", properties: { time: { type: "string", description: "24-hour HH:MM, e.g. 13:00" } }, required: ["time"] } },
+];
+
+const TOOLS = { chief: CHIEF_TOOLS, sleep: SLEEP_TOOLS, quests: QUEST_TOOLS, gym: GYM_TOOLS, supps: SUPP_TOOLS, library: LIBRARY_TOOLS, scent: SCENT_TOOLS };
 
 // ---------- The server ----------
 
@@ -237,6 +255,7 @@ export default {
       supps: clean(input.names?.supps, "Tuk"),
       library: clean(input.names?.library, "Mook"),
       scent: clean(input.names?.scent, "Snuk"),
+      sleep: clean(input.names?.sleep, "Dozo"),
     };
     // A briefing is a plain answer: no tools, short.
     const brief = input.brief === true;

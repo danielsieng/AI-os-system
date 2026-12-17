@@ -17,10 +17,11 @@ const Village = {
     supps: { home: [71, 51], work: [64, 57] },
     library: { home: [33, 51], work: [39, 60] },
     scent: { home: [90, 52], work: [84, 57] },
+    sleep: { home: [7, 79], work: [11, 84] },
   },
 
   // Where each hut stands [x, y], so torches can go beside it as ranks grow.
-  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47], scent: [91, 47] },
+  HUT_AT: { chief: [50, 55], quests: [18, 68], gym: [83, 66], supps: [72, 48], library: [33, 47], scent: [91, 47], sleep: [6, 61] },
   FIRE: [50, 80],
   STROLL: [[37, 86], [62, 88], [50, 92], [26, 82], [75, 84], [58, 66], [40, 64]],
   SPEED: 10, // % of the scene per second (a slow caveman stroll)
@@ -42,6 +43,7 @@ const Village = {
     gym: ["Rock heavy. Me lift anyway.", "Muscle grow. Ugh!", "Bonk need protein. Mammoth?"],
     supps: ["Me mix berries. Good for you.", "Fish oil smell bad. Still good.", "Tuk grind roots. Calm roots."],
     library: ["Scroll say: small steps, big mammoth.", "Me read by fire. Hmm.", "Knowledge is sharpest spear."],
+    sleep: ["Yaaawn. Bed by one.", "Me guard the sleep cave.", "One more episode? No. Bed.", "Sun up. Cave dark. Good."],
     scent: ["Sniff sniff. Smoke and amber.", "Wind smell like rain on rocks.", "Rare flower. Very niche."],
   },
 
@@ -79,6 +81,7 @@ const Village = {
       ${this.place("hut library-hut", 33, 47, this.HUTS.library)}
       ${this.place("prop scrolls", 43, 60, this.HUTS.scrolls)}
       ${this.place("hut scent-hut", 91, 47, this.HUTS.scent)}
+      ${this.place("hut sleep-hut", 6, 61, this.HUTS.sleep)}
       ${this.place("prop incense", 84, 58, this.HUTS.incense)}
       ${this.place("prop logs", 50, 84, this.HUTS.logs)}
       ${this.worldHtml()}
@@ -304,6 +307,7 @@ const Village = {
     supps: { skin: "#c48a5e", fur: "#4f6b3a", tool: `<path d="M30.5 13l1.5 -8" stroke="#9a8f86" stroke-width="3" stroke-linecap="round"/><circle cx="31" cy="15" r="2.4" fill="#8a6a48"/>` },
     library: { skin: "#b98258", fur: "#4a3f5e", tool: `<rect x="29" y="5" width="6" height="10" rx="1.5" fill="#d8c39a"/><path d="M30.5 8h3M30.5 11h3" stroke="var(--c)" stroke-width="1"/>` },
     scent: { skin: "#c08a5f", fur: "#6a3f5a", tool: `<rect x="29.5" y="6" width="5" height="8" rx="1.6" fill="var(--c)" opacity="0.85"/><rect x="30.7" y="3.6" width="2.6" height="2.8" fill="#3a3a44"/>` },
+    sleep: { skin: "#c08a60", fur: "#3e4a5e", tool: `<circle cx="32" cy="4" r="3.4" fill="var(--c)" class="v-glow"/><path d="M33.5 1.5a3 3 0 1 0 1.5 4.5" fill="#3e4a5e"/>` },
     gym: { skin: "#a86a43", fur: "#8a5a3c", tool: `<path d="M30.5 13l3 -11" stroke="#f2ead8" stroke-width="3.4" stroke-linecap="round"/><circle cx="33.8" cy="1.5" r="2.6" fill="#f2ead8"/>` },
   },
 
@@ -604,6 +608,17 @@ const Village = {
       <path class="door" d="M41 98V72Q50 63 59 72V98Z" fill="#b39dff" opacity="0.5"/>
       <rect x="22" y="48" width="14" height="10" rx="2" fill="#d8c39a"/><rect x="64" y="46" width="14" height="10" rx="2" fill="#d8c39a"/>
       <path class="door" d="M25 51h8M25 54h6M67 49h8M67 52h6" stroke="#b39dff" stroke-width="1.4"/>
+    </svg>`,
+    // Sleep keeper: a low hide tent with the flap drawn shut (dark inside, by
+    // day) and a crescent moon painted on it.
+    sleep: `<svg viewBox="0 0 100 70" aria-hidden="true">
+      <path d="M4 68Q14 20 50 10Q86 20 96 68Z" fill="#4b5568"/>
+      <path d="M50 10L28 68M50 10L72 68M18 46Q50 38 82 46" stroke="#3a4253" stroke-width="2" fill="none"/>
+      <path d="M50 10l-4-8M50 10l4-8" stroke="#6b4a2c" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M38 68Q42 44 50 40Q58 44 62 68Z" fill="#141821"/>
+      <path class="door" d="M42 68Q45 50 50 47Q55 50 58 68Z" fill="#8fc1e8" opacity="0.35"/>
+      <path class="door" d="M30 30a7 7 0 1 0 8 9a6 6 0 0 1-8-9z" fill="#8fc1e8"/>
+      <circle cx="68" cy="28" r="1.2" fill="#e6e0d2"/><circle cx="74" cy="34" r="0.9" fill="#e6e0d2"/>
     </svg>`,
     // Mook's reading rock with a pile of scrolls.
     scrolls: `<svg viewBox="0 0 34 20" aria-hidden="true">

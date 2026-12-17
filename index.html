@@ -174,6 +174,9 @@
     <p class="dim small center">1 Focus XP for every 2 pages · +50 XP for finishing a book</p>
   </main>
 
+  <!-- SLEEP KEEPER (drawn by modules/sleep.js) -->
+  <main id="view-sleep" class="view hidden"></main>
+
   <!-- COLOGNE SHOP (drawn by modules/colognes.js) -->
   <main id="view-colognes" class="view hidden">
     <header class="top">
@@ -492,6 +495,11 @@
     </form>
   </div>
 
+  <!-- Sleep keeper: Me time and bedtime (filled in by modules/sleep.js) -->
+  <div class="sheet-wrap hidden" id="sleep-sheet">
+    <div class="sheet panel" id="sleep-sheet-body"></div>
+  </div>
+
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
@@ -536,6 +544,7 @@
   <script src="modules/gym.js"></script>
   <script src="modules/supps.js"></script>
   <script src="modules/library.js"></script>
+  <script src="modules/sleep.js"></script>
   <script src="modules/colognes.js"></script>
   <script src="modules/shop.js"></script>
   <script src="modules/ascension.js"></script>
