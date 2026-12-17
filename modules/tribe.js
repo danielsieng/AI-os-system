@@ -29,7 +29,7 @@ const Tribe = {
 
   // Quick-tap questions for each agent.
   PROMPTS: {
-    chief: ["Plan my night", "How am I doing this week?"],
+    chief: ["Plan my night", "Gym or clean my room?", "How am I doing this week?"],
     quests: ["Check in on my quests", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
@@ -806,6 +806,31 @@ const Tribe = {
       </div>`;
   },
 
+  // ---------- The decision room (home screen) ----------
+  // When I'm stuck ("gym or clean my room?", "should I buy this?"), Ugo checks
+  // my sleep, money left and next workout, then gives one answer, one reason.
+
+  decideHtml() {
+    if (!this.enabled()) return "";
+    return `<section class="panel decide" style="--c:${this.AGENTS.chief.color}">
+      <span class="label" style="color:var(--c)">Stuck on a choice?</span>
+      <form class="decide-form" data-decide-form>
+        <input name="q" maxlength="200" placeholder="Should I buy the $80 headphones?" aria-label="Ask Ugo to decide">
+        <button class="btn" type="submit">Decide</button>
+      </form>
+      <div class="sl-row wrap"><button class="chip" data-decide="Gym or clean my room tonight?">Gym or clean my room?</button>
+      <button class="chip" data-decide="Should I eat out tonight or eat my packed box?">Eat out or my box?</button></div>
+    </section>`;
+  },
+
+  decide(text) {
+    text = String(text || "").trim();
+    if (!text) return;
+    this.selected = "chief";
+    App.go("tribe");
+    this.send("chief", `Decision room: ${text}`);
+  },
+
   // ---------- Ugo's nightly briefing (home screen) ----------
 
   briefingHtml() {
@@ -839,7 +864,7 @@ const Tribe = {
     const ask = "Nightly briefing: Daniel just opened the app. Write exactly 3 short lines, one per line, no greeting, no sign-off, each under 20 words and built on his real data (aboutDaniel and the rest):\n" +
       "1. Sleep: his bedtime tonight (asleep by 1 PM at the latest, 11 AM to noon is a good day) and how many episodes of me time fit before it.\n" +
       "2. Gym: what's next (gym.nextRoutine) and where he is on his 4 gym days this week; lighter if he slept badly or his night journal energy is low; legs is the easy day.\n" +
-      "3. Money or food: one specific move tonight (coffee at home, pack a second high-protein meal, skip the gas-station croissant and energy drink, or his $100 fun money).\n" +
+      "3. Money or food: one specific move tonight, with a real number: the box to pack (chef.tonight), or his fun money left (money.funMoneyLeftThisWeek), or a sleep-on-it item ready to decide. Coffee at home, no gas-station croissant and energy drink.\n" +
       "If a line could be sent to anyone, rewrite it." +
       (monday ? " It's a new week: begin line 2 or 3 with a few words on last week (lastWeek data)." : "") +
       this.whyAsk();
@@ -869,7 +894,7 @@ const Tribe = {
 
   redrawHomeExtra() {
     if (document.getElementById("view-home").classList.contains("hidden")) return;
-    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + Finance.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
   },
 
   initScreen() {

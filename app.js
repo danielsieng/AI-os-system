@@ -15,6 +15,7 @@ const MODULES = [
   { id: "library", name: "Library", ready: true, icon: "M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1zM12 6v14" },
   { id: "colognes", name: "Cologne Shop", tab: "Colognes", ready: true, icon: "M10 3h4v3h-4zM9 6h6l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9zM9 13h6" },
   { id: "finance", name: "Finance", tab: "Money", ready: true, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
+  { id: "youtube", name: "YouTube", ready: false, icon: "M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9v6l5-3z" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
 ];
@@ -260,7 +261,7 @@ const App = {
       </div>`).join("");
 
     document.getElementById("shell-chip").innerHTML = `<span class="shell-icon">${Shop.SHELL}</span><b class="mono">${Shop.balance()}</b>`;
-    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Sleep.homeHtml() + Finance.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Sleep.homeHtml() + Tribe.decideHtml() + Finance.homeHtml() + Game.homeHtml();
     Tribe.briefing(); // Ugo's nightly briefing (fetched once per day)
 
     const tiles = document.getElementById("tiles");
@@ -416,11 +417,18 @@ const App = {
     Tribe.initScreen();
 
     // Cards on the home screen (hunt, Ugo's briefing) are drawn later, so listen on their box.
+    document.getElementById("home-extra").addEventListener("submit", (e) => {
+      if (!e.target.matches("[data-decide-form]")) return;
+      e.preventDefault();
+      Tribe.decide(e.target.q.value);
+    });
     document.getElementById("home-extra").addEventListener("click", (e) => {
       const go = e.target.closest("[data-go]");
       const close = e.target.closest("[data-act=brief-close]");
       const energy = e.target.closest("[data-energy]");
-      if (e.target.closest("[data-sl]")) Sleep.onClick(e);
+      const decide = e.target.closest("[data-decide]");
+      if (decide) Tribe.decide(decide.dataset.decide);
+      else if (e.target.closest("[data-sl]")) Sleep.onClick(e);
       else if (energy) Game.setEnergy(Number(energy.dataset.energy));
       else if (e.target.closest("[data-act=journal-note]")) Game.openNote();
       else if (e.target.closest("[data-act=vision]")) Vision.open();
