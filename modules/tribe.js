@@ -15,10 +15,12 @@ const Tribe = {
     library: { role: "Lore keeper", color: "#b39dff", module: "library" },
     scent: { role: "Scent tracker", color: "#f28fb0", module: "colognes" },
     sleep: { role: "Sleep keeper", color: "#8fc1e8", module: "sleep" },
+    finance: { role: "Money keeper", color: "#b8c97a", module: "finance" },
+    chef: { role: "Fire cook", color: "#f0c08a", module: "chef" },
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne", "set_bedtime"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne", "set_bedtime", "delete_spend"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -27,13 +29,15 @@ const Tribe = {
 
   // Quick-tap questions for each agent.
   PROMPTS: {
-    chief: ["Plan my night", "How am I doing this week?"],
+    chief: ["Plan my night", "Gym or clean my room?", "How am I doing this week?"],
     quests: ["Check in on my quests", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
     library: ["What should I read next?", "Quiz me on my notes"],
     scent: ["Find me an underrated niche scent", "What should I wear tonight?"],
     sleep: ["How many episodes fit today?", "How did I sleep this week?"],
+    finance: ["How much fun money is left?", "Where did my money go this week?"],
+    chef: ["Make me a fresh plan for this week", "What do I pack tonight?"],
   },
 
   // Each agent's chat: "api" is the exact conversation sent to the server,
@@ -66,6 +70,8 @@ const Tribe = {
     if (agent === "scent") return App.data.colognes.items.filter((c) => c.researched).length * 25; // rank grows with colognes researched
     if (agent === "library") return Object.values(App.data.log).reduce((sum, d) => sum + (d.read || []).reduce((a, r) => a + r.xp, 0), 0);
     if (agent === "sleep") return Object.values(App.data.log).reduce((sum, d) => sum + (d.sleep || []).reduce((a, s) => a + s.xp, 0), 0);
+    if (agent === "chef") return Object.keys(App.data.chef.plan?.cooked || {}).length * 20; // grows with cook nights done this week
+    if (agent === "finance") return Object.values(App.data.log).reduce((sum, d) => sum + (d.money || []).reduce((a, s) => a + s.xp, 0), 0) + App.data.finance.entries.length * 2; // grows with money wins and honest logging
     return xp.all;
   },
 
@@ -97,6 +103,8 @@ const Tribe = {
     if (agent === "library") return Library.statusText();
     if (agent === "scent") return Colognes.statusText();
     if (agent === "sleep") return Sleep.statusText();
+    if (agent === "finance") return Finance.statusText();
+    if (agent === "chef") return Chef.statusText();
     return `Watching over level ${App.level().level}`;
   },
 
@@ -136,6 +144,8 @@ const Tribe = {
       })),
       pagesReadTonight: Library.pagesToday(),
       sleep: Sleep.context(),
+      money: Finance.context(),
+      chef: Chef.context(),
       thisWeek: Game.weekSummary(),
       lastWeek: Game.weekSummary(Game.toKey(new Date(Game.toDate(Game.weekDays()[0]).getTime() - 3 * 864e5))),
       weeklyHunt: (({ name, hp, dmg, daysLeft, won }) => ({ beast: name, hp, damageDone: dmg, daysLeft, won }))(Game.hunt()),
@@ -306,6 +316,13 @@ const Tribe = {
       case "log_sleep": return `Logged sleep${i.asleep_at ? ` · asleep ${i.asleep_at}` : ""}${i.woke_at ? ` · woke ${i.woke_at}` : ""}`;
       case "start_me_time": return `Me time: ${i.episodes} × ${i.minutes_per_episode} min`;
       case "set_bedtime": return `Change bedtime to asleep by ${i.time}`;
+      case "log_spend": return `Logged ${Finance.money(i.amount || 0)}${i.what ? ` · ${i.what}` : ""} (${Finance.CATS[i.category]?.name || i.category})`;
+      case "sleep_on_it": return `Sleep on it: ${i.what} (${Finance.money(i.price || 0)})`;
+      case "mark_bought": return `Bought after sleeping on it: ${App.data.finance.waits.find((w) => w.id === i.wait_id)?.what || "item"}`;
+      case "let_it_go": return `Let it go: ${App.data.finance.waits.find((w) => w.id === i.wait_id)?.what || "item"}`;
+      case "set_meal_plan": return `New meal plan: ${(i.dishes || []).map((d) => d.name).join(", ")}`;
+      case "tick_shopping_item": return `Got ${i.item}`;
+      case "delete_spend": { const e = App.data.finance.entries.find((x) => x.id === i.spend_id); return `Delete ${e ? `${Finance.money(e.amount)} ${e.what}` : "spend"}`; }
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
       default: return use.name;
     }
@@ -496,6 +513,49 @@ const Tribe = {
       App.save();
       return `Bedtime is now asleep by ${Sleep.clock(Sleep.bedtime())}.`;
     },
+    set_meal_plan({ dishes }) {
+      const p = Chef.setPlan(dishes);
+      App.save();
+      const l = Chef.list();
+      return `Plan saved: ${p.dishes.length} dishes, shopping about ${Finance.money(Math.round(l.total))} of ${Finance.money(App.data.finance.food)} grocery money.`;
+    },
+    tick_shopping_item({ item }) {
+      Chef.ensure();
+      const x = Chef.list().buy.find((b) => b.item.toLowerCase().includes(String(item || "").toLowerCase()));
+      if (!x) throw new Error("Not on this week's list");
+      if (!App.data.chef.plan.got[x.key]) Chef.toggleGot(x.key);
+      App.save();
+      return `Ticked ${x.item}.`;
+    },
+    log_spend({ amount, what, category }) {
+      if (Finance.CATS[category]?.fun && category !== "cash" && Number(amount) > App.data.finance.waitOver) {
+        throw new Error(`Over $${App.data.finance.waitOver}: if he hasn't bought it yet, use sleep_on_it. If he already bought it, he can log it himself in Finance.`);
+      }
+      Finance.add({ amount, what, cat: category });
+      App.save();
+      return `Logged. Fun money left this week: ${Finance.money(Finance.funLeft())}.`;
+    },
+    sleep_on_it({ what, price }) {
+      const w = Finance.wait(what, price);
+      App.save();
+      return `On the list (id ${w.id}). He can decide after ${Finance.readyText(w)}.`;
+    },
+    mark_bought({ wait_id }) {
+      Finance.bought(wait_id);
+      App.save();
+      return `Logged as bought. Fun money left: ${Finance.money(Finance.funLeft())}.`;
+    },
+    let_it_go({ wait_id }) {
+      Finance.letGo(wait_id);
+      App.save();
+      return `Let go, +${Finance.LET_GO_XP} XP.`;
+    },
+    delete_spend({ spend_id }) {
+      if (!App.data.finance.entries.some((e) => e.id === spend_id)) throw new Error("No spend with that id");
+      Finance.remove(spend_id);
+      App.save();
+      return "Deleted.";
+    },
     save_cologne(input) {
       const { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, list } = input;
       const c = Colognes.save(null, { name, house, niche, description, notes, when_to_wear, seasons, verdict, verdict_why, price, similar, sources, status: list });
@@ -632,6 +692,8 @@ const Tribe = {
     else if (showing("supps")) Supps.render();
     else if (showing("library")) Library.render();
     else if (showing("sleep")) Sleep.render();
+    else if (showing("finance")) Finance.render();
+    else if (showing("chef")) Chef.render();
     else if (showing("colognes")) Colognes.render();
     else if (showing("ascension")) Ascension.render();
     else if (showing("shop")) Shop.render();
@@ -744,6 +806,31 @@ const Tribe = {
       </div>`;
   },
 
+  // ---------- The decision room (home screen) ----------
+  // When I'm stuck ("gym or clean my room?", "should I buy this?"), Ugo checks
+  // my sleep, money left and next workout, then gives one answer, one reason.
+
+  decideHtml() {
+    if (!this.enabled()) return "";
+    return `<section class="panel decide" style="--c:${this.AGENTS.chief.color}">
+      <span class="label" style="color:var(--c)">Stuck on a choice?</span>
+      <form class="decide-form" data-decide-form>
+        <input name="q" maxlength="200" placeholder="Should I buy the $80 headphones?" aria-label="Ask Ugo to decide">
+        <button class="btn" type="submit">Decide</button>
+      </form>
+      <div class="sl-row wrap"><button class="chip" data-decide="Gym or clean my room tonight?">Gym or clean my room?</button>
+      <button class="chip" data-decide="Should I eat out tonight or eat my packed box?">Eat out or my box?</button></div>
+    </section>`;
+  },
+
+  decide(text) {
+    text = String(text || "").trim();
+    if (!text) return;
+    this.selected = "chief";
+    App.go("tribe");
+    this.send("chief", `Decision room: ${text}`);
+  },
+
   // ---------- Ugo's nightly briefing (home screen) ----------
 
   briefingHtml() {
@@ -777,7 +864,7 @@ const Tribe = {
     const ask = "Nightly briefing: Daniel just opened the app. Write exactly 3 short lines, one per line, no greeting, no sign-off, each under 20 words and built on his real data (aboutDaniel and the rest):\n" +
       "1. Sleep: his bedtime tonight (asleep by 1 PM at the latest, 11 AM to noon is a good day) and how many episodes of me time fit before it.\n" +
       "2. Gym: what's next (gym.nextRoutine) and where he is on his 4 gym days this week; lighter if he slept badly or his night journal energy is low; legs is the easy day.\n" +
-      "3. Money or food: one specific move tonight (coffee at home, pack a second high-protein meal, skip the gas-station croissant and energy drink, or his $100 fun money).\n" +
+      "3. Money or food: one specific move tonight, with a real number: the box to pack (chef.tonight), or his fun money left (money.funMoneyLeftThisWeek), or a sleep-on-it item ready to decide. Coffee at home, no gas-station croissant and energy drink.\n" +
       "If a line could be sent to anyone, rewrite it." +
       (monday ? " It's a new week: begin line 2 or 3 with a few words on last week (lastWeek data)." : "") +
       this.whyAsk();
@@ -807,7 +894,7 @@ const Tribe = {
 
   redrawHomeExtra() {
     if (document.getElementById("view-home").classList.contains("hidden")) return;
-    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
   },
 
   initScreen() {
@@ -930,6 +1017,37 @@ const Tribe = {
       <path d="M31 36l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
       <path d="M20 41c1 9 6 13 12 13s11-4 12-13c-3 2-7 3-12 3s-9-1-12-3z" fill="#bdb7ad"/>
       <ellipse cx="32" cy="45" rx="2.6" ry="3" fill="#4a2a18"/></svg>`,
+    // Money keeper: a stocky, careful caveman with a short dark beard, one eye
+    // squinting (he's counting), a headband with a flat round pebble, and a
+    // necklace of counting pebbles.
+    finance: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M9 62c2-10 10-14 23-14s21 4 23 14z" fill="#5b5a3a"/>
+      <ellipse cx="32" cy="33" rx="15" ry="15" fill="#b37a4e"/>
+      <path d="M17 29c-2-11 5-18 15-18s17 7 15 18c-2-4-4-6-7-6l-2-4-2 4-4-5-3 5-3-4-2 4c-3 0-5 2-7 6z" fill="#2e2117"/>
+      <path d="M17 25c10-3 20-3 30 0" stroke="#7a5a3a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="23.5" rx="3.6" ry="2.6" fill="var(--c)"/>
+      <path d="M23 31h6" stroke="#120c07" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="38" cy="31.5" r="2.2" fill="#120c07"/><circle cx="38.7" cy="30.8" r="0.7" fill="#fff"/>
+      <path d="M22 28l6 1M35 27.5l6-1" stroke="#2e2117" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M31 33l-1 4h3" stroke="#8a5a36" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M19 38c1 8 6 12 13 12s12-4 13-12c-3 3-7 4-13 4s-10-1-13-4z" fill="#2e2117"/>
+      <path d="M28 42c2 1.5 6 1.5 8 0" stroke="#b37a4e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M17 51q15 9 30 0" stroke="#6b4a2c" stroke-width="1.2" fill="none"/>
+      <circle cx="20" cy="53" r="2" fill="#a9a39a"/><circle cx="25" cy="55.6" r="2" fill="var(--c)"/><circle cx="32" cy="56.6" r="2.2" fill="#a9a39a"/><circle cx="39" cy="55.6" r="2" fill="var(--c)"/><circle cx="44" cy="53" r="2" fill="#a9a39a"/></svg>`,
+    // Fire cook: round, cheerful, cheeks red from the fire, a knotted cloth
+    // tied over his head, a wooden spoon tucked behind one ear.
+    chef: `<svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M8 62c2-10 11-14 24-14s22 4 24 14z" fill="#8a4f34"/>
+      <path d="M22 50h20l-2 12H24z" fill="#efe3cc" opacity="0.9"/>
+      <ellipse cx="32" cy="34" rx="16" ry="15" fill="#c98a5a"/>
+      <path d="M15 28c0-10 7-16 17-16s17 6 17 16c-4-3-10-5-17-5s-13 2-17 5z" fill="var(--c)"/>
+      <path d="M46 22c4-2 7 0 7 3-3 0-5 1-6 3z" fill="var(--c)"/>
+      <path d="M12 30l9-14" stroke="#9a6a3c" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="11" cy="31.5" rx="2.6" ry="3.4" fill="#9a6a3c"/>
+      <path d="M23 32c1.5-2 4.5-2 6 0M35 32c1.5-2 4.5-2 6 0" stroke="#120c07" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <circle cx="22" cy="38" r="3" fill="#e0604f" opacity="0.45"/><circle cx="42" cy="38" r="3" fill="#e0604f" opacity="0.45"/>
+      <path d="M31 34l-1 4h3" stroke="#94603b" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M24 42c4 5 12 5 16 0" stroke="#6b3b1d" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M22 41c3-2 6-2 10 0 4-2 7-2 10 0" stroke="#3a2718" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
     // Scent tracker: lean, with a big hooked nose for sniffing the wind, a dark
     // topknot with a pink flower in it, half-closed eyes (smelling), shell earring.
     scent: `<svg viewBox="0 0 64 64" aria-hidden="true">

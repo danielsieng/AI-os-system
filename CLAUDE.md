@@ -13,6 +13,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Shell Shop and Epic quests (with the weekly tribe council) are built** (Dec 2026).
 - Next: ideas from the module list (Mate, Finance, ...). Other ideas I liked: sleep keeper, seasons, focus fire, temptation traps.
 - **Sleep keeper with Dozo is built** (Dec 2026). See "Sleep keeper" below.
+- **Finance with Pebbo, Chef with Sizz, and Ugo's decision room are built** (Dec 2026). See their sections below. YouTube is a locked tile.
 - **Cologne Shop with Snuk is built** (Dec 2026). See "Cologne Shop" below.
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
 - **Sync between devices is built** (Dec 2026): my data syncs between iPhone, iPad and Mac through my Cloudflare worker. See "Sync between my devices" below.
@@ -47,7 +48,7 @@ Worked out in a long chat about turning AI OS into a real assistant, not just a 
 
 ### The assistant plan (Dec 2026)
 
-Built one step at a time, with my OK between steps: 1) teach the tribe about me (done), 2) Sleep keeper with a "Me time" button (done), 3) Finance (fun money, card statement, wait-a-day list), 4) Chef (weekly high-protein Asian meals, shopping list, prep order), 5) Ugo as my decision room, 6) YouTube as a locked tile.
+Built one step at a time, with my OK between steps: 1) teach the tribe about me (done), 2) Sleep keeper with a "Me time" button (done), 3) Finance (done), 4) Chef (done), 5) Ugo as my decision room (done), 6) YouTube as a locked tile (done). For steps 3 to 6 I said "decide small things yourself", so Claude picked the caveman names (Pebbo, Sizz); I can rename them.
 
 ## What the app is
 
@@ -110,7 +111,9 @@ Each module is one tile on the home screen.
 | 5 | **Supplements** | Track what I take and when | **Built** (see below) |
 | 6 | **Library** | Books, reading log, notes | **Built** (see below) |
 | 7 | **Cologne Shop** | Niche colognes researched by Snuk, my shelf, wishlist | **Built** (see below) |
-| 8 | Finance | Money tracking | Later |
+| 8 | **Finance** | Fun money, spends, card statement, sleep-on-it list | **Built** (see below) |
+| 8b | **Chef** | Weekly meal prep, shopping list, prep order | **Built** (see below) |
+| 8c | YouTube | Anime character breakdowns | Later (locked tile) |
 | 9 | News | News briefing | Later |
 | 10 | Stock briefing | Market and stock summary | Later |
 
@@ -183,7 +186,36 @@ Step 2 of the assistant plan. I picked the caveman's name: **Dozo**.
 - **XP:** +10 Body for asleep by bedtime (once a night), +5 Mindset for keeping my word. Stored per day in `log[day].sleep` ({kind, xp, stat}).
 - **Tribe:** sleep data is in `Tribe.context()` (`sleep`), so Ugo's briefing and Bonk (lighter after a bad night) use it. Dozo's tools: `log_sleep`, `start_me_time` (act alone), `set_bedtime` (asks me). Moon-blue (`--moon`), floppy fur nightcap with a moon stone, hide tent with a painted moon on the left of the village, below the cave wall.
 - Saved data: `data.sleep` { bedtime, windDown, episodeMin, nights: [{id, asleep, woke}], metime: [{day, start, episodes, len, stopAt, done, kept}] } (data version 11), name in `data.tribe.names.sleep`.
-- **Not built yet (ask me):** an Apple Shortcuts / Focus idea to lock streaming apps at bedtime.
+- **Bedtime lock (outside the app):** I set an iPad Screen Time schedule from 12:45 PM that blocks streaming apps, with a passcode someone else typed (Claude's steps, Dec 2026).
+
+## Finance (built Dec 2026, `modules/finance.js`)
+
+Step 3 of the assistant plan. My personal money only; the shop is separate. No bank connection.
+
+- **Fun money:** $100 a week (`data.finance.cap`), Monday to Sunday by my 4 PM day. Counts Eating out, Random and Cash (withdrawals); Groceries and "Bills & gas" don't. Home card and tile show what's left; the Finance screen shows the week by category, this week's spends (✕ twice to delete) and the last 4 weeks as bars.
+- **Logging:** "+ Spend" and "+ Cash out" (amount, optional what, category chips). A fun spend over $50 asks "Sleep on it?" first.
+- **Sleep on it:** anything over $50 (`waitOver`) goes on a list and can only be marked Bought after the next 4 PM reset. "Let it go" gives +5 Mindset XP.
+- **Card statement:** pick the bank's CSV file or paste the charges. The app reads date, description and amount (plain JavaScript, no library), leaves out payments, refunds and credits, guesses the category from the merchant (`Finance.GUESS`), and shows a check list where I tap to change a category or leave a line out. Lines already added are skipped. The statement's dates decide which week they count for.
+- **XP:** +25 Mindset for a whole week under the cap (checked the next week, once), +5 for letting a wish go. Stored per day in `log[day].money` ({kind, xp, stat}).
+- **Grocery money:** $75 a week (`data.finance.food`), used by the Chef.
+- Tribe member: **Pebbo**, the Money keeper (lichen green `--pebble`, short dark beard, squinting eye, pebble headband and necklace, low stone hut with tally marks next to Ugo's tent). Tools: `log_spend` (refuses fun spends over $50), `sleep_on_it`, `mark_bought`, `let_it_go` act alone; `delete_spend` asks me. General budgeting only, no investment advice.
+- Saved data: `data.finance` { cap, waitOver, food, entries: [{id, day, amount, what, cat, source, ref}], waits: [{id, what, price, day}], rewarded: [weeks] } (data version 12).
+
+## Chef (built Dec 2026, `modules/chef.js`)
+
+Step 4 of the assistant plan.
+
+- Each week: **4 high-protein, mostly Asian-style dishes**, 4 boxes each (16 boxes for my 14 meals: one packed for work, one before bed). A new week picks from 8 starter dishes (`Chef.DISHES`, rough Dec 2026 prices and protein) and swaps pricey ones until the shopping list fits my grocery money. "Swap" picks others; Sizz can write a fresh plan.
+- **Tonight:** which box to pack for work and which to eat before bed.
+- **Shopping list:** tick items off at the store (same item for two dishes is one line); pantry items listed apart. "Shopping done" opens a Finance groceries spend with the total filled in.
+- **Prep order:** two cook nights (Monday and Thursday, before my shift), two dishes each, about 45 to 50 minutes, rice first. "Cooked and packed" marks it.
+- **Not added (ask me):** a "Coffee made, meal packed?" daily quest, because it changes my streak.
+- Tribe member: **Sizz**, the Fire cook (toasted rice `--rice`, round red-cheeked face, knotted head cloth, wooden spoon; open cook shelter right of Bonk's cave, cooking pot by the fire). Tools: `set_meal_plan`, `tick_shopping_item` (act alone).
+- Saved data: `data.chef` { plan: { week, dishes, got, cooked, by }, shuffle } (data version 13).
+
+## Ugo's decision room (built Dec 2026)
+
+Step 5. A "Stuck on a choice?" card on home (when the tribe is awake): type a question or tap "Gym or clean my room?" / "Eat out or my box?". It opens Ugo's chat, and he checks my sleep, fun money left and next workout, then gives one answer with one reason (no pros-and-cons). A buy over $50 gets "wait a day" and he orders Pebbo to put it on the sleep-on-it list. Code: `Tribe.decideHtml()` / `Tribe.decide()`, rules in the Chief's persona in the worker.
 
 ## Library (built Dec 2026)
 
@@ -260,6 +292,8 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
 | Lore keeper | **Mook** | Library | Adds books, logs reading, saves notes, suggests books, quizzes me |
 | Sleep keeper | **Dozo** | Sleep keeper | Logs my sleep, sets my Me time promise, checks I kept it, changes bedtime (asks me) |
+| Money keeper | **Pebbo** | Finance | Logs spends and cash, sleep-on-it list, knows my fun money left |
+| Fire cook | **Sizz** | Chef | Writes the weekly meal plan, ticks shopping items |
 | Scent tracker | **Snuk** | Cologne Shop | Researches colognes on the web (niche first), fills in cards, moves them to my shelf or wishlist |
 
 - **Acts alone** (safe, easy to undo): tick a quest, add a quest, start a workout, set targets, add an exercise.
@@ -310,6 +344,8 @@ ai-os/
     supps.js         Supplements module (and the supplement info cards)
     library.js       Library module (books, reading log, notes)
     sleep.js         Sleep keeper (sleep log, bedtime, Me time)
+    finance.js       Finance (fun money, spends, card statement, sleep-on-it list)
+    chef.js          Chef (weekly meal prep, shopping list, prep order)
     colognes.js      Cologne Shop (niche colognes researched by Snuk)
     game.js          the fun layer: stats, weekly hunt, badges, sounds
     adventures.js    the night sky, expeditions and bets

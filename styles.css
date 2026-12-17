@@ -22,6 +22,10 @@
   --danger: #e8644a;
   --moon: #8fc1e8;        /* Sleep keeper: moonlight blue */
   --on-moon: #10151d;     /* text on moon-blue buttons */
+  --pebble: #b8c97a;      /* Finance: lichen-green pebbles */
+  --on-pebble: #161a0c;   /* text on pebble buttons */
+  --rice: #f0c08a;        /* Chef: toasted rice */
+  --on-rice: #24160a;     /* text on rice buttons */
   --glow: 0 0 14px rgba(224, 151, 63, 0.28); /* firelight, softer than neon */
   --radius: 22px 14px 26px 16px; /* uneven corners, like painted shapes */
   --font: "Work Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -489,6 +493,9 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .library-hut { width: 13%; z-index: 47; }
 .scent-hut { width: 15%; z-index: 46; }
 .sleep-hut { width: 13%; z-index: 60; }
+.finance-hut { width: 11%; z-index: 62; }
+.chef-hut { width: 10%; z-index: 64; }
+.pot { width: 6%; z-index: 81; }
 .incense { width: 4%; z-index: 58; }
 .incense .smoke { animation: smoke 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 .scrolls { width: 7%; z-index: 60; }
@@ -546,6 +553,8 @@ div.hut, div.prop { pointer-events: none; } /* only cavemen and buttons take tap
 .villager.working.a-library .v-head { animation: nod 0.9s ease-in-out infinite alternate; }
 .villager.working.a-scent .a1 { transform: rotate(-130deg); }
 .villager.working.a-scent .v-head { animation: sniff 0.35s ease-in-out infinite alternate; }
+.villager.working.a-chef .a1 { animation: grind 0.35s ease-in-out infinite alternate; }
+.villager.working.a-finance .a1 { animation: grind 0.5s ease-in-out infinite alternate; }
 .villager.working.a-sleep .a1 { transform: rotate(-150deg); }
 .villager.working.a-sleep .v-head { animation: nod 1.4s ease-in-out infinite alternate; }
 .villager.working.a-supps .a1 { animation: grind 0.3s ease-in-out infinite alternate; }
@@ -949,3 +958,50 @@ body {
 .sl-night b { text-align: right; }
 .sl-night.good span:first-child::before { content: "● "; color: #a6e36b; }
 .sl-night.bad span:first-child::before { content: "● "; color: #ff7a59; }
+
+/* ---------- Finance (modules/finance.js) ---------- */
+.fi-c { color: var(--pebble); }
+.fi-btn { background: var(--pebble); color: var(--on-pebble); }
+.fi-btn.ghost { background: transparent; color: var(--pebble); border-color: color-mix(in srgb, var(--pebble) 50%, transparent); }
+.fi-home, .fi-week { display: flex; flex-direction: column; gap: 8px; padding: 16px; width: 100%; text-align: left; }
+.fi-home b { font-family: var(--hand); font-weight: 400; font-size: 21px; }
+.fi-list { display: flex; flex-direction: column; padding: 6px 16px 12px; }
+.fi-entry, .fi-wait, .fi-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.fi-wait { grid-template-columns: 1fr auto auto; }
+.fi-row { grid-template-columns: 1fr auto auto auto; }
+.fi-row.off { opacity: 0.45; }
+.fi-entry:last-of-type, .fi-wait:last-of-type { border-bottom: 0; }
+.q-edit.armed { color: var(--danger); font-size: 13px; width: auto; padding: 0 10px; }
+.fi-draft { max-height: 50vh; overflow-y: auto; }
+.fi-weeks { display: flex; justify-content: space-around; align-items: flex-end; gap: 10px; padding: 16px; height: 150px; }
+.fi-wk { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.fi-wk i { width: 60%; background: var(--pebble); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.fi-wk.over i { background: var(--blood); }
+.fi-wk small { font-size: 11px; color: var(--dim); }
+.fi-warn { color: var(--xp); }
+.fi-warn:empty { display: none; }
+
+/* ---------- Chef (modules/chef.js) ---------- */
+.ch-c { color: var(--rice); }
+.ch-btn { background: var(--rice); color: var(--on-rice); }
+.ch-btn.ghost { background: transparent; color: var(--rice); border-color: color-mix(in srgb, var(--rice) 50%, transparent); }
+.ch-tonight, .ch-session { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.ch-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ch-two div { display: flex; flex-direction: column; gap: 2px; }
+.ch-two b, .ch-dish b { font-family: var(--hand); font-weight: 400; font-size: 20px; line-height: 1.15; }
+.ch-dishes, .ch-list { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; }
+.ch-dish { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ch-item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; min-height: 44px; text-align: left; border-bottom: 1px solid var(--line); }
+.ch-item.got > span:nth-child(2) { text-decoration: line-through; opacity: 0.55; }
+.ch-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--rice); }
+.ch-item.got .ch-dot { background: var(--rice); }
+.ch-pantry { padding: 8px 0; }
+.ch-session ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.ch-session.done { opacity: 0.7; }
+
+/* ---------- Decision room (home card, modules/tribe.js) ---------- */
+.decide { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.decide-form { display: flex; gap: 8px; }
+.decide-form input { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; color: var(--text); background: color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.decide-form .btn { width: auto; padding: 0 16px; }
+.decide .chip { min-height: 44px; }
