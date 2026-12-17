@@ -13,7 +13,7 @@ const MODULES = [
   { id: "supps", name: "Supplements", tab: "Supps", ready: true, icon: "M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM7 7l5 5" },
   { id: "library", name: "Library", ready: true, icon: "M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1zM12 6v14" },
   { id: "colognes", name: "Cologne Shop", tab: "Colognes", ready: true, icon: "M10 3h4v3h-4zM9 6h6l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9zM9 13h6" },
-  { id: "finance", name: "Finance", ready: false, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
+  { id: "finance", name: "Finance", tab: "Money", ready: true, icon: "M4 19h16M6 16v-4M10 16V8M14 16v-6M18 16V5" },
   { id: "news", name: "News", ready: false, icon: "M5 5h14v14H5zM8 9h8M8 12h8M8 15h5" },
   { id: "stocks", name: "Stocks", ready: false, icon: "M4 17l5-5 4 3 7-8M15 7h5v5" },
 ];
@@ -58,8 +58,8 @@ const App = {
         total.all += r.xp; // reading counts toward Mindset
         total.mind += r.xp;
       }
-      for (const s of day.sleep || []) {
-        total.all += s.xp; // asleep on time (Body), kept my Me time word (Mindset)
+      for (const s of [...(day.sleep || []), ...(day.money || [])]) {
+        total.all += s.xp; // asleep on time (Body), kept my Me time word, money wins (Mindset)
         total[s.stat] += s.xp;
       }
       for (const e of day.epic || []) {
@@ -229,6 +229,7 @@ const App = {
     if (view === "supps") Supps.render(true);
     if (view === "library") Library.render(true);
     if (view === "sleep") Sleep.render();
+    if (view === "finance") Finance.render();
     if (view === "colognes") Colognes.render(true);
     if (view === "shop") Shop.render(true);
     if (view === "ascension") Ascension.render(true);
@@ -257,7 +258,7 @@ const App = {
       </div>`).join("");
 
     document.getElementById("shell-chip").innerHTML = `<span class="shell-icon">${Shop.SHELL}</span><b class="mono">${Shop.balance()}</b>`;
-    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Sleep.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Sleep.homeHtml() + Finance.homeHtml() + Game.homeHtml();
     Tribe.briefing(); // Ugo's nightly briefing (fetched once per day)
 
     const tiles = document.getElementById("tiles");
@@ -271,6 +272,7 @@ const App = {
       if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
       if (m.id === "library") badge = Library.statusText();
       if (m.id === "sleep") badge = Sleep.statusText();
+      if (m.id === "finance") badge = Finance.statusText();
       if (m.id === "colognes") badge = Colognes.statusText();
       if (m.id === "supps") badge = `${Supps.takenCount()}/${Supps.items.length} taken`;
       if (m.id === "gym") badge = this.data.gym.current ? "In progress" : Gym.todayStatus() ? "Done today" : `Next: ${Gym.nextTemplate().name}`;
@@ -395,6 +397,7 @@ const App = {
     Supps.init();
     Library.init();
     Sleep.init();
+    Finance.init();
     Shop.init();
     Game.initJournal();
     Ascension.init();
@@ -468,6 +471,7 @@ const App = {
     else if (showing("supps")) Supps.render();
     else if (showing("library")) Library.render();
     else if (showing("sleep")) Sleep.render();
+    else if (showing("finance")) Finance.render();
     else if (showing("colognes")) Colognes.render();
     else if (showing("shop")) Shop.render();
     else if (showing("ascension")) Ascension.render();

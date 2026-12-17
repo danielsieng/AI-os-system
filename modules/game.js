@@ -33,6 +33,7 @@ const Game = {
     for (const g of day.gym || []) xp += g.xp;
     for (const r of day.read || []) xp += r.xp;
     for (const s of day.sleep || []) xp += s.xp;
+    for (const s of day.money || []) xp += s.xp;
     for (const e of day.epic || []) xp += e.xp;
     if (day.journal) xp += day.journal.xp;
     return xp;
