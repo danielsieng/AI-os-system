@@ -389,6 +389,7 @@ const App = {
 
   start() {
     this.data = Storage.load();
+    Sync.init(); // first, so it can bring in newer data from my other device
     Quests.init();
     Gym.init();
     Supps.init();
@@ -440,19 +441,7 @@ const App = {
 
     // When I come back to the app (e.g. after the 4 PM reset), refresh the screen.
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible" || !document.body.classList.contains("ready")) return;
-      if (document.body.classList.contains("wide")) return this.renderWide();
-      const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
-      if (showing("quests")) Quests.render();
-      else if (showing("gym")) Gym.render();
-      else if (showing("supps")) Supps.render();
-      else if (showing("library")) Library.render();
-      else if (showing("sleep")) Sleep.render();
-      else if (showing("colognes")) Colognes.render();
-      else if (showing("shop")) Shop.render();
-      else if (showing("ascension")) Ascension.render();
-      else if (showing("tribe")) Tribe.renderStats();
-      else this.renderHome();
+      if (document.visibilityState === "visible") this.refreshScreen();
     });
 
     window.addEventListener("resize", () => {
@@ -467,6 +456,23 @@ const App = {
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("service-worker.js");
     }
+  },
+
+  // Redraw whatever screen is showing (after the 4 PM reset, or new synced data).
+  refreshScreen() {
+    if (!document.body.classList.contains("ready")) return;
+    if (document.body.classList.contains("wide")) return this.renderWide();
+    const showing = (id) => !document.getElementById("view-" + id).classList.contains("hidden");
+    if (showing("quests")) Quests.render();
+    else if (showing("gym")) Gym.render();
+    else if (showing("supps")) Supps.render();
+    else if (showing("library")) Library.render();
+    else if (showing("sleep")) Sleep.render();
+    else if (showing("colognes")) Colognes.render();
+    else if (showing("shop")) Shop.render();
+    else if (showing("ascension")) Ascension.render();
+    else if (showing("tribe")) Tribe.renderStats();
+    else this.renderHome();
   },
 };
 

@@ -4,6 +4,9 @@
 // editor. It needs two secrets in Cloudflare (Settings -> Variables and Secrets):
 //   ANTHROPIC_API_KEY  your Claude API key
 //   APP_PASSCODE       the password the app sends, so strangers can't use your credits
+// For syncing app data between my devices it also needs a KV storage box
+// bound as AIOS_DATA (see server/SETUP.md, Part 4). Without it the Tribe still
+// works; only sync is off.
 //
 // The app sends:  { agent, names, context (briefing only), messages, brief }
 // The server answers with Claude's reply: { content, stop_reason }
@@ -214,19 +217,22 @@ export default {
   async fetch(request, env) {
     const cors = {
       "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, X-Coach-Pass",
     };
     const answer = (body, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (request.method !== "POST") return answer({ error: "Use POST" }, 405);
 
-    // Only my app (which knows the passcode) may use my credits.
+    // Only my app (which knows the passcode) may use my credits or read my data.
     if (!env.APP_PASSCODE || request.headers.get("X-Coach-Pass") !== env.APP_PASSCODE) {
       return answer({ error: "Wrong passcode" }, 401);
     }
+
+    // Address ending in /sync: the shared copy of my app data (phone <-> Mac).
+    if (new URL(request.url).pathname.replace(/\/+$/, "") === "/sync") return sync(request, env, answer);
+    if (request.method !== "POST") return answer({ error: "Use POST" }, 405);
 
     // Check what the app sent, and keep it small so costs stay low.
     const raw = await request.text();
@@ -308,3 +314,51 @@ export default {
     return answer({ content, stop_reason: stop === "pause_turn" ? "end_turn" : stop });
   },
 };
+
+// ---------- Sync: one shared copy of my app data ----------
+// Kept in Cloudflare KV (a simple storage box) under the key "data", as
+// { rev, savedAt, device, data }. "rev" goes up by 1 on every save. A device
+// sends the rev it last saw (baseRev); if another device saved in between, the
+// save is refused (409) so nothing is overwritten by accident, and the app
+// asks me which copy wins.
+// Once a day the previous copy is also kept as "backup-YYYY-MM-DD" for 30 days,
+// so a bad sync can always be undone from the Cloudflare dashboard.
+
+async function sync(request, env, answer) {
+  const box = env.AIOS_DATA;
+  if (!box) return answer({ error: "Sync isn't set up on the server yet. See server/SETUP.md, Part 4." }, 501);
+  const current = (await box.get("data", "json")) || { rev: 0, savedAt: null, device: "", data: null };
+
+  if (request.method === "GET") {
+    // "?since=5": if nothing changed since rev 5, skip sending the whole copy.
+    const since = Number(new URL(request.url).searchParams.get("since"));
+    if (since === current.rev) return answer({ rev: current.rev, same: true });
+    return answer(current);
+  }
+
+  if (request.method !== "PUT") return answer({ error: "Use GET or PUT" }, 405);
+  const raw = await request.text();
+  if (raw.length > 20000000) return answer({ error: "App data too big to sync" }, 413);
+  let input;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return answer({ error: "Bad request" }, 400);
+  }
+  if (!input.data || typeof input.data !== "object" || !Array.isArray(input.data.quests)) {
+    return answer({ error: "That isn't AI OS data" }, 400);
+  }
+  // Another device saved since this one last looked: don't overwrite.
+  if (input.force !== true && input.baseRev !== current.rev) {
+    return answer({ error: "Changed on another device", rev: current.rev, savedAt: current.savedAt, device: current.device }, 409);
+  }
+
+  const now = new Date().toISOString();
+  // Keep yesterday's (or older) copy once, before replacing it.
+  if (current.data && current.savedAt && current.savedAt.slice(0, 10) !== now.slice(0, 10)) {
+    await box.put("backup-" + current.savedAt.slice(0, 10), JSON.stringify(current), { expirationTtl: 30 * 24 * 3600 });
+  }
+  const next = { rev: current.rev + 1, savedAt: now, device: String(input.device || "").slice(0, 30), data: input.data };
+  await box.put("data", JSON.stringify(next));
+  return answer({ rev: next.rev, savedAt: next.savedAt });
+}

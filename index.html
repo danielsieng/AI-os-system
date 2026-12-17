@@ -500,6 +500,11 @@
     <div class="sheet panel" id="sleep-sheet-body"></div>
   </div>
 
+  <!-- Sync: "which copy wins?" (filled in by Sync in storage.js) -->
+  <div class="sheet-wrap hidden" id="sync-sheet">
+    <div class="sheet panel" id="sync-body"></div>
+  </div>
+
   <!-- Pop-up sheet for backup -->
   <div class="sheet-wrap hidden" id="backup">
     <div class="sheet panel">
@@ -521,8 +526,17 @@
       <div class="label sheet-gap">Sounds</div>
       <label class="check-row"><input type="checkbox" id="set-sound"> Play little sounds when I tick things</label>
 
+      <div class="label sheet-gap">Sync between my devices</div>
+      <p class="small dim">Keeps your phone, iPad and Mac on the same data, through your tribe server. Turn it on on each device.</p>
+      <label class="check-row"><input type="checkbox" id="set-sync"> Sync my data through my tribe server</label>
+      <p class="small dim" id="sync-status"></p>
+      <div class="sheet-actions">
+        <button class="btn ghost" id="sync-now">Sync now</button>
+        <button class="btn ghost" id="sync-undo">Undo last sync</button>
+      </div>
+
       <div class="label sheet-gap">Backup &amp; restore</div>
-      <p class="small dim">Your progress is saved only on this device. Save a backup file now and then so you never lose it.</p>
+      <p class="small dim">Each device keeps its own copy (synced above if sync is on). Save a backup file now and then so you never lose it.</p>
       <div class="sheet-actions col">
         <button class="btn" id="b-export">Save backup file</button>
         <label class="btn ghost file-btn">Restore from file

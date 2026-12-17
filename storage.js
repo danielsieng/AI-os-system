@@ -1,7 +1,7 @@
 // storage.js
 // ALL saving and loading happens in this file. It uses localStorage, a small
-// storage box built into the browser on this device. If we ever move to cloud
-// sync, only this file needs to change.
+// storage box built into the browser on this device. Sync between my phone
+// and Mac (through my Cloudflare server) also lives here, at the bottom.
 
 const Storage = {
   KEY: "aios-data",
@@ -102,6 +102,7 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
 
   save(data) {
     localStorage.setItem(this.KEY, JSON.stringify(data));
+    Sync.changed(); // send it to my other devices a few seconds later
   },
 
   // If the shape of saved data changes in a future version, convert old data
@@ -220,5 +221,256 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
       throw new Error("That file isn't an AI OS backup.");
     }
     return this.upgrade(data);
+  },
+};
+
+// ---------- Sync between my devices (phone, iPad, Mac) ----------
+// One shared copy of my data lives on my own Cloudflare server (the same one
+// the Tribe uses, at "<server address>/sync"). Each device still keeps its own
+// copy in localStorage, so the app works offline and syncs when it can.
+//
+// How it stays safe:
+// - Every copy on the server has a number (rev) that goes up on each save.
+//   This device remembers the last rev it saw and whether it has changes the
+//   server doesn't have yet ("dirty").
+// - When I open the app: if the server has something newer and this device
+//   has no unsent changes, the server's copy is used.
+// - If BOTH changed since the last sync, nothing is overwritten: the app asks
+//   me which copy wins.
+// - Before this device's data is ever replaced, the old copy is kept, and
+//   "Undo last sync" in Settings & backup brings it back.
+// - The server address and passcode stay on each device (never sent).
+
+const Sync = {
+  META: "aios-sync", // per device: { on, rev, dirty, last }
+  BEFORE: "aios-data-before-sync", // this device's copy before the last sync replaced it
+  WAIT: 4000, // send changes 4 seconds after the last save (fewer server writes)
+
+  meta() {
+    try {
+      return { on: false, rev: 0, dirty: false, last: null, ...JSON.parse(localStorage.getItem(this.META) || "{}") };
+    } catch {
+      return { on: false, rev: 0, dirty: false, last: null };
+    }
+  },
+
+  setMeta(changes) {
+    localStorage.setItem(this.META, JSON.stringify({ ...this.meta(), ...changes }));
+  },
+
+  // Sync runs only when I switched it on and the server is filled in.
+  enabled() {
+    const c = App.data && App.data.coach;
+    return Boolean(this.meta().on && c && c.url && c.passcode);
+  },
+
+  url(extra = "") {
+    return App.data.coach.url.trim().replace(/\/+$/, "") + "/sync" + extra;
+  },
+
+  // A short name for this device, so the server can tell me who saved last.
+  device() {
+    const ua = navigator.userAgent;
+    if (/iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return "iPad";
+    if (/iPhone/.test(ua)) return "iPhone";
+    if (/Macintosh/.test(ua)) return "Mac";
+    return "Other device";
+  },
+
+  async call(method, extra = "", body) {
+    const res = await fetch(this.url(extra), {
+      method,
+      headers: { "Content-Type": "application/json", "X-Coach-Pass": App.data.coach.passcode },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    return { status: res.status, ok: res.ok, json };
+  },
+
+  // Called by Storage.save(): remember there's something to send, send it soon.
+  changed() {
+    if (this.applying) return; // saving data that just came from the server
+    // While the app starts, modules tidy up on their own (badges, titles...).
+    // Those aren't my edits, so they mustn't make it look like both devices
+    // changed. Hold them until the first look at the server is done.
+    if (this.starting) return void (this.startEdits = true);
+    this.setMeta({ dirty: true });
+    this.edits = (this.edits || 0) + 1;
+    if (!this.enabled()) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.push(), this.WAIT);
+  },
+
+  // My data without this device's server settings.
+  outgoing() {
+    const copy = JSON.parse(JSON.stringify(App.data));
+    delete copy.coach;
+    return copy;
+  },
+
+  // Send this device's data. force = overwrite whatever the server has.
+  async push(force = false) {
+    if (!this.enabled() || this.busy) return;
+    clearTimeout(this.timer);
+    this.busy = true;
+    const edits = this.edits || 0;
+    try {
+      const m = this.meta();
+      const r = await this.call("PUT", "", { baseRev: m.rev, force, device: this.device(), data: this.outgoing() });
+      if (r.ok) {
+        // If I changed something while it was sending, stay dirty and send again.
+        const more = (this.edits || 0) !== edits;
+        this.setMeta({ rev: r.json.rev, dirty: more, last: new Date().toISOString(), error: null });
+        if (more) this.timer = setTimeout(() => this.push(), this.WAIT);
+      } else if (r.status === 409) {
+        this.busy = false;
+        return this.pull(); // another device saved first: work out who wins
+      } else {
+        this.setMeta({ error: r.json.error || `Server error ${r.status}` });
+      }
+    } catch {
+      this.setMeta({ error: "Offline. Will sync later." });
+    }
+    this.busy = false;
+    this.renderStatus();
+  },
+
+  // Look at the server's copy and bring this device up to date.
+  async pull() {
+    if (!this.enabled() || this.busy) return;
+    this.busy = true;
+    try {
+      const m = this.meta();
+      const r = await this.call("GET", "?since=" + m.rev);
+      this.busy = false;
+      if (!r.ok) {
+        this.setMeta({ error: r.json.error || `Server error ${r.status}` });
+        return this.renderStatus();
+      }
+      const server = r.json;
+      if (server.same || server.rev === 0 || !server.data) {
+        // Nothing new on the server (or it's empty): just send my changes.
+        if (m.dirty || server.rev === 0) {
+          if (server.rev === 0) this.setMeta({ rev: 0 });
+          return this.push();
+        }
+        this.setMeta({ last: new Date().toISOString(), error: null });
+        return this.renderStatus();
+      }
+      // The server has something newer.
+      // A device that never synced but has its own progress must ask too.
+      if ((!m.dirty && m.rev > 0) || this.isEmpty()) return this.apply(server);
+      this.askWhichWins(server); // both changed
+    } catch {
+      this.busy = false;
+      this.setMeta({ error: "Offline. Will sync later." });
+      this.renderStatus();
+    }
+  },
+
+  // A brand-new device with no XP and no workouts yet: it can safely take the server's copy.
+  isEmpty() {
+    return App.xp().all === 0 && !App.data.gym.workouts.length && !App.data.gym.current;
+  },
+
+  // Replace this device's data with the server's copy (old copy kept for Undo).
+  apply(server) {
+    const keep = App.data.coach;
+    localStorage.setItem(this.BEFORE, JSON.stringify(App.data));
+    const data = Storage.upgrade(server.data);
+    data.coach = keep;
+    this.applying = true;
+    Storage.save(data);
+    this.applying = false;
+    this.applied = true;
+    App.data = data;
+    this.edits = 0;
+    this.setMeta({ rev: server.rev, dirty: false, last: new Date().toISOString(), error: null });
+    App.refreshScreen();
+    this.renderStatus();
+    App.toast(`Synced from your ${server.device || "other device"}`);
+  },
+
+  // Both devices changed since the last sync: I pick which copy wins.
+  askWhichWins(server) {
+    const sum = (d) => {
+      const days = Object.keys(d.log || {}).filter((k) => Object.keys(d.log[k]).length).sort();
+      return `${days.length} day${days.length === 1 ? "" : "s"} logged, last ${days.length ? days[days.length - 1] : "none"}`;
+    };
+    const when = server.savedAt ? new Date(server.savedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }) : "earlier";
+    const body = document.getElementById("sync-body");
+    body.innerHTML = `
+      <div class="label">Which copy wins?</div>
+      <p class="small">This device and your ${esc(server.device || "other device")} both changed things since they last synced.</p>
+      <p class="small dim">This ${esc(this.device())}: ${sum(App.data)}.<br>
+      ${esc(server.device || "Other device")} (saved ${when}): ${sum(server.data)}.</p>
+      <p class="small dim">The losing copy isn't lost: "Undo last sync" in Settings &amp; backup brings this device's copy back, and the server keeps a daily backup.</p>
+      <div class="sheet-actions col">
+        <button class="btn" id="sync-mine">Keep this ${esc(this.device())}'s copy</button>
+        <button class="btn ghost" id="sync-theirs">Use the ${esc(server.device || "other device")}'s copy</button>
+      </div>`;
+    document.getElementById("sync-mine").onclick = () => {
+      App.closeSheet("sync-sheet");
+      this.push(true);
+    };
+    document.getElementById("sync-theirs").onclick = () => {
+      App.closeSheet("sync-sheet");
+      this.apply(server);
+    };
+    App.openSheet("sync-sheet");
+  },
+
+  // Put back this device's copy from before the last sync replaced it.
+  undo() {
+    const text = localStorage.getItem(this.BEFORE);
+    if (!text) return App.toast("Nothing to undo");
+    const keep = App.data.coach;
+    App.data = Storage.upgrade(JSON.parse(text));
+    App.data.coach = keep;
+    localStorage.removeItem(this.BEFORE);
+    Storage.save(App.data);
+    this.push(true); // this copy wins everywhere
+    App.refreshScreen();
+    App.toast("Sync undone");
+  },
+
+  // The little status line in Settings & backup.
+  renderStatus() {
+    const el = document.getElementById("sync-status");
+    if (!el) return;
+    const m = this.meta();
+    const c = App.data.coach;
+    if (!m.on) el.textContent = "Off. Data stays on this device only.";
+    else if (!c.url || !c.passcode) el.textContent = "Fill in the tribe server address and passcode above first.";
+    else if (m.error) el.textContent = m.error;
+    else if (m.dirty) el.textContent = "Changes waiting to sync…";
+    else if (m.last) el.textContent = "Synced " + new Date(m.last).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    else el.textContent = "Not synced yet.";
+  },
+
+  init() {
+    const box = document.getElementById("set-sync");
+    box.checked = this.meta().on;
+    box.onchange = () => {
+      this.setMeta({ on: box.checked, error: null });
+      this.renderStatus();
+      if (box.checked) this.pull();
+    };
+    document.getElementById("sync-now").onclick = () => this.pull();
+    document.getElementById("sync-undo").onclick = () => this.undo();
+    this.renderStatus();
+
+    // Check for news when the app opens or comes back; send changes when I leave it.
+    this.starting = true;
+    this.pull().finally(() => {
+      this.starting = false;
+      // Nothing came from the server: the start-up tidying is a real change to send.
+      if (this.startEdits && !this.applied) this.changed();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") this.pull();
+      else if (this.meta().dirty) this.push();
+    });
+    window.addEventListener("online", () => this.pull());
   },
 };

@@ -15,6 +15,7 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Sleep keeper with Dozo is built** (Dec 2026). See "Sleep keeper" below.
 - **Cologne Shop with Snuk is built** (Dec 2026). See "Cologne Shop" below.
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
+- **Sync between devices is built** (Dec 2026): my data syncs between iPhone, iPad and Mac through my Cloudflare worker. See "Sync between my devices" below.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
@@ -281,7 +282,16 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 - **Data is saved on the device** using the browser's `localStorage` (a small built-in storage box in the browser). No accounts, no server, no cloud for now.
   - All saving and loading goes through one file (`storage.js`) so it can be swapped for cloud sync later without touching the rest of the app.
   - Note: if I delete the app from my home screen or clear Safari data, the saved data is lost. Add an **Export / Import backup** button (saves a file I can keep) so I don't lose progress.
-  - iPhone and iPad will **not** share data in this version, since each device keeps its own copy.
+  - Each device keeps its own copy, and **sync** (my ask, Dec 2026) keeps them the same. See "Sync between my devices".
+
+### Sync between my devices (built Dec 2026)
+
+- One shared copy of my data lives in **Cloudflare KV** (a simple storage box) on my own tribe worker, bound as `AIOS_DATA`, key `data` = { rev, savedAt, device, data }. The worker answers `GET` / `PUT` at `<server address>/sync` with the same passcode as the Tribe. Setup: `server/SETUP.md`, Part 4.
+- App side: `Sync` at the bottom of `storage.js`. Switched on per device (Settings & backup → "Sync my data through my tribe server"), stored in `localStorage` `aios-sync` { on, rev, dirty, last }, not in my data.
+- `Storage.save()` marks the device "dirty" and sends the whole data 4 seconds later (and when I leave the app). The app pulls when it opens, when I come back to it, and when it goes online.
+- **Safety:** each save sends the rev it last saw; if another device saved in between the server refuses (409). Then, if this device has no unsent changes it takes the server copy; if both changed, a "Which copy wins?" sheet asks me. A brand-new device (no XP, no workouts) takes the server copy without asking; a device with its own progress that never synced asks. Before any replace, the old copy goes to `localStorage` `aios-data-before-sync` ("Undo last sync" in Settings). The worker keeps one daily backup (`backup-YYYY-MM-DD`, 30 days).
+- No merging: one whole copy wins. Changes the app makes on its own at startup (badges, titles) are held until the first pull, so they don't look like my edits.
+- The server address and passcode (`data.coach`) are never sent; each device keeps its own.
 - **Hosting (decided)**: GitHub Pages, free. Every change pushed to `main` goes live in a minute or two. The repository is public so the free plan can host it; it holds only code, never my personal data.
 
 ### Planned file layout
