@@ -29,9 +29,31 @@ Never paste this key into the app, into chat, or into GitHub. It only goes into 
 2. Paste the Worker address into **Server address** and your passcode into **Passcode**.
 3. Tap **Save coach settings**. A **Coach** card now shows in Daily Quests and Gym.
 
+## Part 4: Sync between phone, iPad and Mac (optional)
+
+This keeps one shared copy of your app data on your Cloudflare server, so every device shows the same quests, XP and logs. Free on Cloudflare's plan.
+
+1. In the Cloudflare dashboard, open **Storage & Databases** → **Workers KV** (called **KV** in some menus), then **Create** (or **Create namespace**). Name it `aios-data` and save.
+2. Open your Worker `ai-os-coach` → **Settings** → **Bindings** → **Add** → **KV namespace**.
+   - Variable name: `AIOS_DATA` (exactly this, in capitals).
+   - KV namespace: `aios-data`.
+   - Tap **Deploy** (or **Save**).
+3. Re-paste the newest `server/coach-worker.js` into the Worker (Edit code → paste → Deploy), as in Part 2 step 4.
+4. **Start on the device with your real progress (your iPhone).** Open AI OS → **Settings & backup** → tick **Sync my data through my tribe server**. The line below it should say "Synced" and a time.
+5. Then on the Mac (and iPad): fill in the same server address and passcode, tap **Save tribe settings**, open Settings & backup again and tick the same box. A new device with no progress takes the iPhone's data by itself.
+
+How it behaves:
+- Changes are sent a few seconds after you make them, and when you leave the app. Opening the app (or coming back to it) picks up changes from the other devices.
+- If two devices both changed things since they last synced, the app asks **"Which copy wins?"**. Nothing is merged or lost: **Undo last sync** brings back this device's copy from before the last sync.
+- The server also keeps one backup per day for 30 days (keys named `backup-2026-12-17` and so on in the `aios-data` box).
+- The server address and passcode are never synced; each device keeps its own.
+- Free plan limit: 1,000 saves a day, far more than the app uses.
+
 ## If something goes wrong
 
 - **"Wrong passcode"**: the passcode in the app doesn't match `APP_PASSCODE` in Cloudflare.
 - **"credit balance is too low"**: add credits in the Claude Console (Billing).
 - **"Couldn't reach" or "Failed to fetch"**: check the server address, and that you're online.
 - To turn the coach off, clear both boxes in Settings and save.
+- **"Sync isn't set up on the server yet"**: the `AIOS_DATA` binding from Part 4 is missing or misspelled, or the old worker code is still there.
+- **"Offline. Will sync later."**: no internet right now. Your changes stay on the device and go out next time.
