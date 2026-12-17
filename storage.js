@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 13,
+  VERSION: 14,
 
   // What a brand-new app starts with.
   fresh() {
@@ -214,6 +214,16 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
       data.version = 13;
     }
     if (!data.tribe.names.chef) data.tribe.names.chef = "Sizz";
+
+    // Version 13 -> 14: the "Coffee made, meal packed?" quest (my pick, Dec 2026).
+    // Coffee at home instead of the gas station, and a real meal packed for work.
+    // Past days keep their streak (it's stored per day), so only nights from now on need it.
+    if (data.version < 14) {
+      if (!data.quests.some((q) => q.id === "coffee")) {
+        data.quests.push({ id: "coffee", title: "Coffee made, meal packed?", stat: "body", xp: 15 });
+      }
+      data.version = 14;
+    }
     return data;
   },
 

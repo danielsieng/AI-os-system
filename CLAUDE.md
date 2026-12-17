@@ -209,9 +209,9 @@ Step 4 of the assistant plan.
 - **Tonight:** which box to pack for work and which to eat before bed.
 - **Shopping list:** tick items off at the store (same item for two dishes is one line); pantry items listed apart. "Shopping done" opens a Finance groceries spend with the total filled in.
 - **Prep order:** two cook nights (Monday and Thursday, before my shift), two dishes each, about 45 to 50 minutes, rice first. "Cooked and packed" marks it.
-- **Not added (ask me):** a "Coffee made, meal packed?" daily quest, because it changes my streak.
+- **"Coffee made, meal packed?"** daily quest (Body, 15 XP, my pick, Dec 2026): added in data version 14. Coffee at home instead of the gas station, and a real meal packed for work.
 - Tribe member: **Sizz**, the Fire cook (toasted rice `--rice`, round red-cheeked face, knotted head cloth, wooden spoon; open cook shelter right of Bonk's cave, cooking pot by the fire). Tools: `set_meal_plan`, `tick_shopping_item` (act alone).
-- Saved data: `data.chef` { plan: { week, dishes, got, cooked, by }, shuffle } (data version 13).
+- Saved data: `data.chef` { plan: { week, dishes, got, cooked, by }, shuffle } (data version 13). The coffee quest came in data version 14.
 
 ## Ugo's decision room (built Dec 2026)
 
