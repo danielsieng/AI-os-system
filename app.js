@@ -349,9 +349,15 @@ const App = {
     document.getElementById("btn-backup").onclick = () => {
       Tribe.initSettings(); // show the current server settings
       document.getElementById("set-sound").checked = this.data.game.sound;
+      document.getElementById("set-profile").value = this.data.profile.text;
       this.openSheet("backup");
     };
     document.getElementById("b-close").onclick = () => this.closeSheet("backup");
+    document.getElementById("set-profile-save").onclick = () => {
+      this.data.profile.text = document.getElementById("set-profile").value.trim();
+      this.save();
+      this.toast("The tribe knows you better now");
+    };
     document.getElementById("set-sound").onchange = (e) => {
       this.data.game.sound = e.target.checked;
       this.save();

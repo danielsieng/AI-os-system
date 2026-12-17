@@ -29,6 +29,24 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - After each change, tell me in 2 or 3 sentences what changed and how to try it.
 - Keep the code as simple as possible. Fewer files and fewer tools are better than clever ones.
 
+## About me (the person) (Dec 2026)
+
+Worked out in a long chat about turning AI OS into a real assistant, not just a tracker. Use this everywhere. The app keeps its own editable copy in **Settings & backup → About me** (`data.profile.text`, starter text in `Storage.STARTER_PROFILE`), which every caveman reads in `Tribe.context()` as `aboutDaniel`.
+
+- **Work:** I own a donut shop and work nights: in about 9 PM (sometimes 10 PM Sunday), out about 8:30 to 9 AM, seven nights a week. Hours are mostly fixed; when they slip, it's my habits, not the shop.
+- **Sleep is the root problem.** Good day: asleep by 11 AM to noon. Bad day: asleep at 4 or 5 PM, wake at 9 or 10 PM, late for work. **Target: asleep by 1 PM at the latest.**
+- **What breaks my sleep:** binge-watching shows or YouTube on my iPad after work, because I feel I don't get enough me time. A show hooks me; it isn't about a rough shift. I ignore reminders mid-binge, so help must come **before** I press play ("how many episodes today?"). Bedtime stays fixed; me time is whatever fits before it.
+- **Gym:** goal is strong and shredded. About **4 gym days a week**, after my shift, moderate so I can still sleep. Push / pull / legs in order. I skip legs because I don't see them as important, so **legs is the easy day** (leg press, a few machines, in and out).
+- **Food:** honestly bad. One real meal a day (like chicken breast, rice, potato), the rest snacks and pastries. Low on protein. Gas-station coffee always comes with croissants and an energy drink. Plan: coffee at home, straight to work, and pack a second real meal at the same time. I like Asian food and eat anything.
+- **Money (personal only, the shop is separate):** I don't track and want to spend less. Most goes on food, then random stuff. **No bank connection** (privacy). Card: I'll drop in a weekly statement. Cash: I take out a set amount for the week and only the withdrawal is tracked. **Fun money cap: $100 a week** (eating out and random stuff, not bills or groceries). **Anything over $50: wait a day.**
+- **Decisions I get stuck on:** cleaning my room vs. the gym, and buying this or that. I want **one straight answer with one reason**, not a pros-and-cons list.
+- **YouTube (later):** anime character breakdowns (who they are and the main takeaway). First pick: Ashito Aoi from *Ao Ashi*.
+- **How Ugo (and every caveman) talks to me:** short and specific. Every line uses my real data. If a message could have been sent to anyone, it's slop.
+
+### The assistant plan (Dec 2026)
+
+Built one step at a time, with my OK between steps: 1) teach the tribe about me (done), 2) Sleep keeper with a "Me time" button, 3) Finance (fun money, card statement, wait-a-day list), 4) Chef (weekly high-protein Asian meals, shopping list, prep order), 5) Ugo as my decision room, 6) YouTube as a locked tile.
+
 ## What the app is
 
 **AI OS** is my personal "operating system" for leveling up my life. It's a web app that I add to my iPhone home screen (and iPad), so it opens full screen like a real app.
@@ -130,7 +148,7 @@ Modules that need outside information (the Tribe, news, stocks) will need intern
 
 ## Version 2: Gym
 
-Planned with me in Dec 2026. I train **5 to 6 days a week** on a **push / pull / legs** split, in **pounds**.
+Planned with me in Dec 2026. I train **about 4 days a week** (changed from 5 to 6 in Dec 2026), after my shift and moderate so I can still sleep, on a **push / pull / legs** split, in **pounds**. **Legs is the easy day** (machines, in and out): starter Legs is Leg Press, Leg Extension, Leg Curl, Calf Raise. The Gym screen shows "This week: X of 4 gym days" (`Gym.WEEKLY_GOAL`).
 
 - **Routines:** Push, Pull and Legs templates with starter exercises, which I can edit (one exercise per line).
 - **Next up:** the Gym screen suggests the next routine in the rotation (after Push comes Pull, and so on), with one big Start button. I can also pick another routine.
@@ -170,7 +188,7 @@ I asked for all of these:
 - **RPG stats** on the home screen: Strength (gym XP), Vitality (other Body XP), Focus (Mindset and reading XP). Stat level = 1 + XP / 100.
 - **Cave wall:** 21 badges on the Tribe screen, kept forever once earned. Tap one to see what it's for.
 - **Bigger village** (my ask, Dec 2026): a taller scene with a cliff and waterfall, a river with a bridge, and a meadow. The cave wall paints my real wins (hand print per 5 levels, mammoths, lifters, bears, scrolls; tap to read it). A shell market stall shows my shell count (tap opens the Shell Shop) and a night-watch tower's lantern burns during my shift (5 PM to 10 AM). Tribe folk move in as I level up: kids (Lv 1), wolf pup that follows Ugo (2), fisher (3), hide weaver (5), root farm (8), a new family hut (12).
-- **Ugo's nightly briefing:** the first time I open the app each day (after 4 PM), Ugo writes a short plan for the night on the home screen (one small Claude call a day, no tools). On Mondays it starts with a recap of last week. ✕ hides it for the day.
+- **Ugo's nightly briefing:** the first time I open the app each day (after 4 PM), Ugo writes **3 lines max** on the home screen (one small Claude call a day, no tools): sleep (bedtime and an episode limit), gym (what's next, lighter if I slept badly), and money or food. Each line must use my real data. On Mondays one line touches last week. ✕ hides it for the day.
 - **Extras:** little sounds when ticking things and on celebrations (off switch in Settings & backup), and the whole tribe dances on the Daily Quest Complete screen.
 - **Night journal** (my idea, Dec 2026): a home card with five big buttons, energy 1 (Drained) to 5 (Fired up), no typing needed, plus an optional short note. +5 Mindset XP once a night. Little bars show the week's energy. Ugo sees the last 14 nights and uses them at the council.
 - **Monthly boss** (my idea, Dec 2026): a horned cave bear each calendar month (by my 4 PM day). Only epic quest steps hurt it: each week of the month where I finish at least one step lands a strike (weekly goals don't count). 3 strikes wins +300 XP (30 shells), a "Falls!" celebration and a horned-skull trophy in the village. Tapping the card opens epic quests.
@@ -186,7 +204,7 @@ I asked for all of these:
 My decisions: one creed for my whole life plus one line per phase; a starter list of titles I can rename, fading after 2 weeks of slacking; a trophy cave for my real wins.
 
 - **Vision stone** (`modules/vision.js`): a small card on the home screen shows my creed ("Carve your vision stone" when empty). Tapping it, or the carved stone in the village, opens a sheet to read and edit it. The words are always mine. Ticking a quest or an epic step shows which line it fed in the toast ("+15 XP · strong provider", picked by the quest's stat or the epic's phase). Editing more than 30 days after carving keeps the old version as a smaller stone (history); small fixes before that keep the carving date. After a year the card says it's time to re-carve.
-- **Ugo and the why:** the stone is in `Tribe.context()`. The nightly briefing ties tonight's push to one line of it, and when I'm slipping (streak just broke, or journal energy averaging 2 or less) he reminds me of my why in my own words.
+- **Ugo and the why:** the stone is in `Tribe.context()`. When I'm slipping (streak just broke, or journal energy averaging 2 or less) he reminds me of my why in my own words.
 - **Titles** (`modules/vision.js`): worked out from my last 14 nights, so they fade on their own. Iron Hunter / Iron Chief (4 / 8 workouts), Keeper of Scrolls / Lore Master (50 / 150 pages), Flame Bearer / Fire Walker (7 / 12 cleared nights), Night Warden / Night Sentinel (7 / 12 journal nights), Stone Mind / Mountain Mind (2 / 5 epic steps), Herb Keeper / Herb Sage (10 / 14 supplement days). None: Wanderer. Shown under the greeting; tapping opens progress, rename (✎), Show, and every title I've held with dates. A toast for a new title, silence when one fades. The cavemen call me by it.
 - **Artifacts** (`modules/artifacts.js`): kept forever in `data.artifacts.items`, even if what made them is deleted. Spear (first 135/185/225/275/315/405 lb on bench, squat, deadlift, overhead press or row; if one night crosses several weights, only the heaviest is crafted), scroll (every finished book), fang necklace (best streak 7/14/30/60/100), stone axe (every finished epic quest), cave club (25th/50th/100th workout). Each has an original drawing, my real numbers and date. Checked in `Game.check()`; a new one gets a celebration. The first run crafted my past wins quietly with one toast. Shown in the **Trophy cave** under the cave wall on the Tribe screen; tap one to see it big with its story.
 - Saved data: `data.vision` { creed, lines, carved, history }, `data.titles` { names, shown, held }, `data.artifacts` { items, seeded } (data version 7).
@@ -231,7 +249,7 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 - **Asks me first** (Allow / Deny in the chat): un-tick, edit or delete a quest, finish a workout, log a rest day, change a routine. List lives in `Tribe.NEEDS_OK`.
 - Agents never tick gym sets for me, and only tick quests I said I did.
 - **Tribe screen:** a living **village** (my idea, Dec 2026, `modules/village.js`): each agent has a hut (Ugo's hide tent, Kran's stone hut and quest tablet, Bonk's cave gym, Tuk's leafy herb hut and stone bowl, Mook's tree-stump scroll hut, Snuk's round clay hut with drying flowers and an incense pot; Snuk's hut took the old "SOON" plot, so the next member needs a new spot), walks around, works at his spot, and acts out real actions with speech bubbles (the Chief walks over to give orders). They sleep when the server isn't set up. Tap a caveman to talk to him. Below: a card for the picked agent with status and a **rank** (Pebble, Flint, Bone, Stone, Mammoth, Fire, Legend) that grows with the XP of its area. Names are renamable (✎).
-- **Talk style:** friendly caveman, easy to read, short.
+- **Talk style:** friendly caveman, easy to read, short and specific: every line uses my real data, no generic lines (see "About me").
 - **Every new module gets its own tribe member**, with its own caveman face, tools and spot under the Chief.
 - **Code:** `modules/tribe.js` (agents, actions, chat, Tribe screen, faces). Brain: `server/coach-worker.js` on Cloudflare Workers (personas, tool list, Claude call). The app runs the actions on the phone and sends results back; Claude's replies are kept unchanged in the conversation.
 - **Model:** Claude **Haiku 5.5** (`claude-haiku-5-5`), about $0.50/month at 30 chats a day. Switch to `claude-sonnet-5-5` in the worker's `MODEL` line for smarter agents (about $8/month).

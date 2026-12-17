@@ -7,6 +7,7 @@ const Gym = {
   PR_XP: 10, // extra XP per personal best
   DEFAULT_WEIGHT: 45, // first-ever set of an exercise starts here (an empty bar)
   DEFAULT_REPS: 8,
+  WEEKLY_GOAL: 4, // I aim for about 4 gym days a week (Monday to Sunday)
 
   restEnd: 0, // when the rest timer ends (a timestamp), 0 = no timer
   ticker: null, // the 1-second timer that redraws the rest bar
@@ -240,6 +241,10 @@ const Gym = {
     const bests = this.bests();
     const history = this.g.workouts.slice(-10).reverse();
 
+    // How many gym days this week, out of my goal of 4.
+    const done = Game.weekSummary().workouts;
+    const week = `<div class="dim small gym-week">This week: <b>${done} of ${this.WEEKLY_GOAL}</b> gym days${done >= this.WEEKLY_GOAL ? " · goal hit" : ""}</div>`;
+
     let today;
     if (status === "workout") {
       const w = this.g.workouts[this.g.workouts.length - 1];
@@ -250,7 +255,7 @@ const Gym = {
       today = `
         <div class="label dim">Next up</div>
         <div class="gym-next-name">${esc(next.name)}</div>
-        <div class="dim small">${next.exercises.map(esc).join(" · ")}</div>
+        <div class="dim small">${next.id === "legs" ? "Easy day: in and out. " : ""}${next.exercises.map(esc).join(" · ")}</div>
         <button class="btn big" data-act="start" data-id="${next.id}">Start ${esc(next.name)}</button>
         <button class="link-btn" data-act="rest-day">Log rest day</button>`;
     }
@@ -283,7 +288,7 @@ const Gym = {
         <div class="top-mid"><div class="label">Gym</div><div class="date">${Day.label()}</div></div>
         <span class="spacer"></span>
       </header>
-      <section class="panel gym-today">${today}</section>
+      <section class="panel gym-today">${today}${week}</section>
       <div class="coach-box" id="coach-gym"></div>
       <h3 class="section-title">Routines</h3>
       <section class="routines">${routines}</section>

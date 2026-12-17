@@ -106,6 +106,7 @@ const Tribe = {
     const sets = (ex) => ex.sets.map((s) => `${s.w}x${s.r}`).join(", ");
     const data = {
       now: new Date().toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }),
+      aboutDaniel: App.data.profile.text || "Not filled in yet",
       dayResetsIn: Day.timeLeft(),
       level: lv.level,
       xpToNextLevel: lv.need - lv.into,
@@ -115,6 +116,7 @@ const Tribe = {
       todaysQuests: App.data.quests.map((q) => ({ id: q.id, title: q.title, stat: q.stat, xp: q.xp, done: Quests.isDone(q.id) })),
       gym: {
         todayStatus: Gym.todayStatus() || "not trained yet",
+        workoutsThisWeek: `${Game.weekSummary().workouts} of ${Gym.WEEKLY_GOAL}`,
         nextRoutine: Gym.nextTemplate().id,
         routines: g.templates.map((t) => ({ id: t.id, name: t.name, exercises: t.exercises })),
         recentWorkouts: g.workouts.slice(-4).map((w) => ({
@@ -737,8 +739,13 @@ const Tribe = {
     this.briefLoading = true;
     this.redrawHomeExtra();
     const monday = Game.weekDays(key)[0] === key;
-    const ask = "Nightly briefing: Daniel just opened the app. In under 70 words: greet him, say what matters most tonight from his quests, gym, supplements, reading, the weekly hunt and the monthly boss (if no strike yet this week, push an epic quest step), and end with one short push." +
-      (monday ? " It's a new week: start with a 2-sentence recap of last week (lastWeek data)." : "") +
+    // 3 short lines, each built on my real data (my ask, Dec 2026).
+    const ask = "Nightly briefing: Daniel just opened the app. Write exactly 3 short lines, one per line, no greeting, no sign-off, each under 20 words and built on his real data (aboutDaniel and the rest):\n" +
+      "1. Sleep: his bedtime tonight (asleep by 1 PM at the latest, 11 AM to noon is a good day) and how many episodes of me time fit before it.\n" +
+      "2. Gym: what's next (gym.nextRoutine) and where he is on his 4 gym days this week; lighter if he slept badly or his night journal energy is low; legs is the easy day.\n" +
+      "3. Money or food: one specific move tonight (coffee at home, pack a second high-protein meal, skip the gas-station croissant and energy drink, or his $100 fun money).\n" +
+      "If a line could be sent to anyone, rewrite it." +
+      (monday ? " It's a new week: begin line 2 or 3 with a few words on last week (lastWeek data)." : "") +
       this.whyAsk();
     try {
       const res = await this.call("chief", [{ role: "user", content: ask }], true);
@@ -755,15 +762,13 @@ const Tribe = {
   // Tie the briefing to my vision stone. When I'm slipping (streak broken, or
   // low energy in the night journal), Ugo reminds me of my own why, in my words.
   whyAsk() {
-    if (Vision.isEmpty()) return " Daniel hasn't carved his vision stone yet; if it fits, nudge him once to carve it (Ascension banner, Vision stone card).";
+    if (Vision.isEmpty()) return "";
     const recent = Game.journal(3).map((j) => j.energy);
     const lowEnergy = recent.length >= 2 && recent.reduce((a, b) => a + b, 0) / recent.length <= 2;
     const hadStreak = Boolean(App.data.log[Day.previous(Day.previous(Day.key()))]?.bonus);
     const broken = App.streak() === 0 && hadStreak;
-    const slipping = lowEnergy || broken;
-    return " Tie tonight's push to one line of his vision stone (visionStone data), quoting a few of his own words." +
-      (slipping ? ` He's been slipping (${[broken && "streak just broke", lowEnergy && "low energy in his night journal"].filter(Boolean).join(", ")}): gently remind him why he started, using his creed in his own words, not yours.` : "") +
-      ` Call him "${Titles.current().name}" once.`;
+    if (!(lowEnergy || broken)) return "";
+    return ` He's been slipping (${[broken && "streak just broke", lowEnergy && "low energy in his night journal"].filter(Boolean).join(", ")}): end one line with a few of his own words from his vision stone (visionStone data).`;
   },
 
   redrawHomeExtra() {

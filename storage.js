@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 9,
+  VERSION: 10,
 
   // What a brand-new app starts with.
   fresh() {
@@ -25,13 +25,30 @@ const Storage = {
     });
   },
 
+  // What the tribe knows about me. Editable in Settings & backup, so I can
+  // change it any time. Every caveman reads it (Tribe.context()).
+  STARTER_PROFILE: `I own a donut shop and work nights: in about 9 PM (sometimes 10 PM on Sunday), out about 8:30 to 9 AM, seven nights a week. My hours are mostly fixed. When they slip, it's my habits, not the shop.
+Sleep is my root problem. Good day: asleep by 11 AM to noon. Bad day: asleep at 4 or 5 PM, wake at 9 or 10 PM, late for work. Target: asleep by 1 PM at the latest.
+What breaks my sleep: binge-watching shows or YouTube on my iPad after work, because I feel I don't get enough me time. A show hooks me; it isn't about a rough shift. I ignore reminders mid-binge, so help has to come before I press play ("how many episodes today?"). Bedtime stays fixed; me time is whatever fits before it.
+Gym: goal is strong and shredded. About 4 gym days a week, after my shift, moderate so I can still sleep. Push / pull / legs in order. I skip legs because I don't see them as important, so legs is the easy day (leg press, a few machines, in and out).
+Food: honestly bad. One real meal a day (like chicken breast, rice, potato), the rest is snacks and pastries. Low on protein. Gas-station coffee always comes with croissants and an energy drink. Plan: coffee at home, straight to work, and pack a second real meal at the same time. I like Asian food and eat anything.
+Money (personal only, the shop is separate): I don't track and want to spend less. Most goes on food, then random stuff. No bank connection. Fun money cap: $100 a week (eating out and random stuff, not bills or groceries). Anything over $50: wait a day.
+Decisions I get stuck on: cleaning my room vs. the gym, and buying this or that. Give me one straight answer with one reason, not a pros-and-cons list.
+YouTube (later): anime character breakdowns (who they are and the main takeaway). First pick: Ashito Aoi from Ao Ashi.
+How to talk to me: short and specific. Every line uses my real data. If a message could have been sent to anyone, it's slop.`,
+
+  // Legs is my easy day (I skip legs when it's hard).
+  EASY_LEGS: ["Leg Press", "Leg Extension", "Leg Curl", "Calf Raise"],
+  OLD_LEGS: ["Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Calf Raise"],
+
   // Starter gym routines (push / pull / legs). Editable in the app.
   starterGym() {
     return {
       templates: [
         { id: "push", name: "Push", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Lateral Raise", "Triceps Pushdown"] },
         { id: "pull", name: "Pull", exercises: ["Lat Pulldown", "Barbell Row", "Seated Cable Row", "Face Pull", "Biceps Curl"] },
-        { id: "legs", name: "Legs", exercises: ["Squat", "Romanian Deadlift", "Leg Press", "Leg Curl", "Calf Raise"] },
+        // Legs is the easy day: machines only, in and out.
+        { id: "legs", name: "Legs", exercises: this.EASY_LEGS.slice() },
       ],
       workouts: [], // finished workouts, oldest first
       current: null, // the workout in progress, if any
@@ -164,6 +181,16 @@ const Storage = {
       data.version = 9;
     }
     if (!data.tribe.names.scent) data.tribe.names.scent = "Snuk";
+
+    // Version 9 -> 10: "About me" profile for the tribe, and legs becomes the
+    // easy day. The Legs routine only changes if it is still the untouched
+    // starter list (my own edits are kept); workout history is never touched.
+    if (data.version < 10) {
+      if (!data.profile) data.profile = { text: this.STARTER_PROFILE };
+      const legs = data.gym && data.gym.templates.find((t) => t.id === "legs");
+      if (legs && legs.exercises.join("|") === this.OLD_LEGS.join("|")) legs.exercises = this.EASY_LEGS.slice();
+      data.version = 10;
+    }
     return data;
   },
 
