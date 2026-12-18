@@ -29,7 +29,7 @@ const Tribe = {
 
   // Quick-tap questions for each agent.
   PROMPTS: {
-    chief: ["Plan my night", "Gym or clean my room?", "How am I doing this week?"],
+    chief: ["Plan my night", "Something's coming up", "Gym or clean my room?", "How am I doing this week?"],
     quests: ["Check in on my quests", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
@@ -144,6 +144,7 @@ const Tribe = {
       })),
       pagesReadTonight: Library.pagesToday(),
       sleep: Sleep.context(),
+      dayPlans: DayPlan.context(),
       money: Finance.context(),
       chef: Chef.context(),
       thisWeek: Game.weekSummary(),
@@ -324,6 +325,7 @@ const Tribe = {
       case "tick_shopping_item": return `Got ${i.item}`;
       case "delete_spend": { const e = App.data.finance.entries.find((x) => x.id === i.spend_id); return `Delete ${e ? `${Finance.money(e.amount)} ${e.what}` : "spend"}`; }
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
+      case "plan_day": return `Day plan (${DayPlan.days().includes(i.day) ? DayPlan.when(i.day) : i.day}): ${i.event || ""}${i.bedtime ? ` · asleep by ${DayPlan.validTime(i.bedtime) ? DayPlan.clock(i.bedtime) : i.bedtime}` : ""}`;
       default: return use.name;
     }
   },
@@ -615,6 +617,13 @@ const Tribe = {
       App.save();
       return `Bought "${r.name}". ${Shop.balance()} shells left.`;
     },
+    // Ugo rearranges a day on his own (idea 15). Undo is on the day view.
+    plan_day({ day, event, why, bedtime, blocks }) {
+      const p = DayPlan.save({ day, event, why, bedtime, blocks });
+      App.save();
+      App.toast(`${this.name("chief")} rearranged your day`);
+      return `Saved. ${DayPlan.when(p.day)}: ${p.blocks.length} steps${p.bedtime ? `, asleep by ${DayPlan.clock(p.bedtime)} that day` : ", usual bedtime"}. Daniel sees it on his home screen and can undo it.`;
+    },
     // The Chief gives an order: the member runs with its own fresh conversation,
     // and its actions show up in the Chief's chat.
     async ask_agent({ agent, task }, show) {
@@ -894,7 +903,7 @@ const Tribe = {
 
   redrawHomeExtra() {
     if (document.getElementById("view-home").classList.contains("hidden")) return;
-    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + DayPlan.homeHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
   },
 
   initScreen() {

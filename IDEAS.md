@@ -81,7 +81,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 12 | Titles | **Built** (Dec 2026) | Small |
 | 13 | Procrastination help | **Yes** | Medium |
 | 14 | A smarter brain | **Yes** | Big |
-| 15 | Ugo rearranges my day | **Yes** | Big |
+| 15 | Ugo rearranges my day | **Built** (Dec 2026) | Big |
 | 16 | Nudges that come to me | **Yes** | Medium |
 | 17 | To-do list for real life | **Yes** | Small |
 | 18 | Weekly report card (council upgrade) | **Yes** | Small |
@@ -389,9 +389,9 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 
 ---
 
-## 15. Ugo rearranges my day
+## 15. Ugo rearranges my day · BUILT Dec 2026
 
-Added Dec 18, 2026, from a voice chat. **Not built yet.**
+Added Dec 18, 2026, from a voice chat. **Built Dec 18, 2026** (`modules/dayplan.js`, see CLAUDE.md). My answers: no phone calendar, up to 7 days ahead, a home card that opens the day with Undo, and Ugo moves that one day's bedtime on his own.
 
 **The idea:** I tell Ugo something is coming up (for example "I have an appointment at 2 PM tomorrow"). He talks it over with whichever cavemen it touches, makes the decision himself, rearranges my day **on his own**, and then just shows me how that day is going to look.
 

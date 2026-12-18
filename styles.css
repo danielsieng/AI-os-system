@@ -1005,3 +1005,22 @@ body {
 .decide-form input { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; color: var(--text); background: color-mix(in srgb, var(--bg) 80%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
 .decide-form .btn { width: auto; padding: 0 16px; }
 .decide .chip { min-height: 44px; }
+
+/* ---------- Ugo rearranges my day (home card and day sheet, modules/dayplan.js) ---------- */
+.dayplan { display: flex; gap: 12px; padding: 14px; align-items: flex-start; cursor: pointer; border: 2px solid color-mix(in srgb, var(--c) 55%, transparent); animation: rise 0.3s ease-out; }
+.dayplan-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.dayplan-text b { font-family: var(--hand); font-weight: 400; font-size: 21px; }
+.dayplan-go { align-self: flex-start; padding: 6px 0 0; min-height: 44px; color: var(--c); }
+.dp-head { display: flex; gap: 12px; align-items: center; }
+.dp-event { display: block; font-family: var(--hand); font-weight: 400; font-size: 24px; }
+.dp-why { font-family: var(--hand); font-size: 18px; line-height: 1.25; margin: 10px 0 4px; }
+.dp-line { list-style: none; margin: 10px 0 0; padding: 0 0 0 14px; border-left: 2px dashed var(--line); display: flex; flex-direction: column; gap: 2px; }
+.dp-row { position: relative; display: flex; gap: 10px; align-items: baseline; padding: 7px 0; }
+.dp-row::before { content: ""; position: absolute; left: -20px; top: 13px; width: 10px; height: 10px; border-radius: 50% 40% 55% 45%; background: var(--dim); }
+.dp-row.changed::before { background: var(--accent); box-shadow: var(--glow); }
+.dp-time { flex: 0 0 72px; color: var(--dim); font-size: 14px; }
+.dp-what { flex: 1; }
+.dp-row.changed .dp-what { color: var(--accent); }
+.dp-tag { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); border: 1px dashed var(--accent); border-radius: 8px; padding: 1px 6px; }
+.dp-undo { flex: 1.4; min-height: 52px; font-size: 17px; }
+.dp-undo.armed { color: var(--danger); border-color: var(--danger); }

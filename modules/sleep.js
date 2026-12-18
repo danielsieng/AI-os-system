@@ -38,9 +38,10 @@ const Sleep = {
 
   // My bedtime for the night that started on day `key` (the next calendar
   // day, unless the bedtime is in the evening).
+  // If Ugo rearranged that day (modules/dayplan.js), his bedtime wins for that day only.
   bedtime(key = Day.key()) {
     const [y, mo, d] = key.split("-").map(Number);
-    const { h, m } = this.hhmm(this.s.bedtime);
+    const { h, m } = this.hhmm(DayPlan.forDay(key)?.bedtime || this.s.bedtime);
     return new Date(y, mo - 1, h >= Day.RESET_HOUR ? d : d + 1, h, m).getTime();
   },
 
@@ -234,6 +235,7 @@ const Sleep = {
     return {
       bedtime: `asleep by ${this.clock(this.bedtime())}`,
       bedtimeIn: this.left(this.bedtime()),
+      ...(DayPlan.forDay(Day.key())?.bedtime ? { bedtimeNote: `Moved for today only by the Chief's day plan (usually asleep by ${DayPlan.clock(this.s.bedtime)})` } : {}),
       mustStopWatchingBy: this.clock(this.mustStop()),
       episodesThatFitNow: Object.fromEntries(this.LENGTHS.map((l) => [`${l}min`, this.fits(l)])),
       lastSleep: last ? nightInfo(last) : "No sleep logged yet",
@@ -353,6 +355,7 @@ const Sleep = {
       <div class="sl-bed"><span class="label dim">Bedtime</span>
         <b class="sl-big">Asleep by ${this.clock(this.bedtime())}</b>
         <span class="small dim">in <span data-left="${this.bedtime()}">${this.left(this.bedtime())}</span> · shows off by ${this.clock(this.mustStop())}</span>
+        ${DayPlan.forDay(Day.key())?.bedtime ? `<span class="small" style="color:var(--accent)">Moved for today by ${esc(Tribe.name("chief"))}'s plan (usually ${DayPlan.clock(this.s.bedtime)})</span>` : ""}
         <button class="q-edit" data-sl="bedtime" aria-label="Change bedtime">✎</button></div>
       <div class="sl-row big">${open
         ? `<button class="sl-btn" data-sl="awake">Awake now</button>`

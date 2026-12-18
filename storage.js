@@ -5,7 +5,7 @@
 
 const Storage = {
   KEY: "aios-data",
-  VERSION: 14,
+  VERSION: 15,
 
   // What a brand-new app starts with.
   fresh() {
@@ -223,6 +223,13 @@ How to talk to me: short and specific. Every line uses my real data. If a messag
         data.quests.push({ id: "coffee", title: "Coffee made, meal packed?", stat: "body", xp: 15 });
       }
       data.version = 14;
+    }
+
+    // Version 14 -> 15: Ugo rearranges my day (idea 15). One plan per app day,
+    // made by Ugo; it can move that one day's bedtime. Nothing old changes.
+    if (data.version < 15) {
+      if (!data.days) data.days = { plans: [] };
+      data.version = 15;
     }
     return data;
   },
