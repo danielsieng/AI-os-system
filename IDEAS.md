@@ -81,6 +81,10 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 12 | Titles | **Built** (Dec 2026) | Small |
 | 13 | Procrastination help | **Yes** | Medium |
 | 14 | A smarter brain | **Yes** | Big |
+| 15 | Ugo rearranges my day | **Yes** | Big |
+| 16 | Nudges that come to me | **Yes** | Medium |
+| 17 | To-do list for real life | **Yes** | Small |
+| 18 | Weekly report card (council upgrade) | **Yes** | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -382,6 +386,102 @@ Suggested order: **1 → 3 → 2 → 4.** Seasons fits well right after the livi
 **Open questions for me:**
 - Should Ugo always explain his reasoning, or only when I ask "why"?
 - How much am I OK spending per month for a smarter Ugo?
+
+---
+
+## 15. Ugo rearranges my day
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.**
+
+**The idea:** I tell Ugo something is coming up (for example "I have an appointment at 2 PM tomorrow"). He talks it over with whichever cavemen it touches, makes the decision himself, rearranges my day **on his own**, and then just shows me how that day is going to look.
+
+**What it could look like:**
+- **I tell him what's coming:** in Ugo's chat, in plain words. Something tomorrow, a late shift, plans with someone, being sick.
+- **He asks the right cavemen:** Dozo for sleep (does my bedtime still work?), Bonk for the gym (move it, make it lighter, or skip it?), Sizz for food (pack an extra meal?), Pebbo if it costs money. He uses `ask_agent` like he does now.
+- **He picks one answer:** the most effective plan for my goals (sleep by 1 PM, about 4 gym days a week, real meals), not a list of options. This fits how I like decisions: one answer, one reason.
+- **He moves things himself:** he changes the plan without waiting for me to tap Accept. That's different from idea 2, where changes are only suggestions.
+- **He shows me the day:** a simple timeline of the day (wake, gym, meals, work, me time, bedtime) with what changed marked, plus one line on why.
+
+**Fits with what's built:** Ugo's `ask_agent` orders and the decision room (`modules/tribe.js`, `server/coach-worker.js`), Dozo's bedtime, Bonk's routines, Sizz's meal plan, the 4 PM day in `day.js`. **New:** the app has no day timeline or list of upcoming events yet, so this needs a new saved "my day" plan. That changes how data is saved, so **ask me before building.**
+
+**Things to watch:**
+- Ugo acting alone is fine for things that are easy to undo. Keep a big **Undo** on the day view in case I don't like his plan.
+- Some cavemen ask me before certain changes (like Dozo changing my bedtime). Decide if Ugo's day plan skips those questions or still asks for those.
+- More planning means bigger Claude calls, so it costs a bit more.
+
+**Open questions for me:**
+- Should this include things outside the app, like my real calendar? (Needs outside services, so ask first.)
+- Does Ugo plan just one day ahead, or a few days?
+- Show the new day as a card on the home screen, or its own screen?
+
+---
+
+## 16. Nudges that come to me
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.** Probably the most useful one for sleep.
+
+**The idea:** right now the app only helps when I open it. The tribe should reach me at the moments that matter, as phone notifications.
+
+**What it could look like:**
+- **After my shift (about 9 AM):** Dozo: "Shift's over. How many episodes today?" This catches me *before* I press play, which is the whole point of the Me time button.
+- **Before bedtime:** a nudge 30 minutes before my bedtime, then one at bedtime.
+- **Gym nights:** Bonk: "Push day. Bag packed?" before my shift ends.
+- **Few and short:** 2 or 3 a day at most, each using my real data. I pick which ones are on in Settings & backup.
+
+**Fits with what's built:** Dozo's bedtime and Me time (`modules/sleep.js`), Bonk's next routine, the 4 PM day in `day.js`, the Cloudflare worker (it can send the notifications on a timer).
+
+**Things to watch:**
+- iPhone only allows notifications for a web app that's added to the Home Screen, and it needs extra setup on the server. **Ask me before adding.**
+- Too many nudges and I'll ignore them all. Start with just the after-shift one.
+
+**Open questions for me:**
+- Which nudges do I want on at first?
+- Should they come from the caveman by name ("Dozo: ...") or just the app?
+
+---
+
+## 17. To-do list for real life
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.**
+
+**The idea:** the app tracks habits, but there's nowhere for one-off tasks: clean my room, an errand, a bill, a call to make. A real assistant holds those for me.
+
+**What it could look like:**
+- **A simple list:** add a task in a few words, with an optional day. Tick it off when done (small XP, like a quest).
+- **Tell the tribe:** "remind me to pay the phone bill Friday" in Ugo's chat adds it.
+- **Fits into my day:** Ugo's briefing mentions the one task that matters tonight. With idea 15, Ugo fits tasks into my day plan.
+- **Old tasks don't pile up:** anything left for a week, Ugo asks: do it, move it, or drop it?
+
+**Fits with what's built:** daily quests (`modules/quests.js`) for the tick and XP, Ugo's briefing, the decision room (cleaning my room vs. the gym), idea 15.
+
+**Things to watch:**
+- Keep it separate from daily quests, so one-off tasks don't change my streak.
+- New saved data, so **ask me before building.**
+
+**Open questions for me:**
+- Its own tile, or part of Daily Quests?
+- Should a caveman own it (a new one, or Kran)?
+
+---
+
+## 18. Weekly report card (upgrade to the council)
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.** The Sunday tribe council already exists: Ugo reviews my week and sets 3 goals, but only when I hold it, and it's mostly about goals. This upgrade makes it a straight look at how my week really went.
+
+**The idea:** every Sunday, Ugo gives me a short report card with real numbers, so I see the pattern instead of just day by day. That's where habits quietly slide.
+
+**What it could look like:**
+- **The numbers:** sleep (how many nights asleep by 1 PM, average bedtime), gym (days out of 4), fun money (spent out of $100), plus food (real meals packed).
+- **One win, one slip, one fix:** three short lines, using my data. The fix becomes one of next week's 3 goals.
+- **Compared to last week:** an arrow up or down for each number.
+- **Shows up on its own:** a card on the home screen on Sunday, without me having to hold the council first. Then the council sets goals as it does now.
+- **Kept:** old report cards are saved, so I can look back over the months (fits "Memory and history").
+
+**Fits with what's built:** the council and weekly goals (`modules/ascension.js`, `set_weekly_goals` in `server/coach-worker.js`), sleep, gym, finance and chef data, the Monday line in Ugo's briefing. The numbers are simple counting on the phone; only the three lines need Claude.
+
+**Open questions for me:**
+- Sunday, or the morning after my last shift of the week?
+- Should Ugo be gentle or blunt about the slip?
 
 ---
 
