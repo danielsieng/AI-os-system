@@ -1024,3 +1024,18 @@ body {
 .dp-tag { font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); border: 1px dashed var(--accent); border-radius: 8px; padding: 1px 6px; }
 .dp-undo { flex: 1.4; min-height: 52px; font-size: 17px; }
 .dp-undo.armed { color: var(--danger); border-color: var(--danger); }
+
+/* ---------- To-do list (Daily Quests screen, modules/todos.js) ---------- */
+#todo-box .td-head { justify-content: space-between; }
+#todo-box .td-head .link-btn { min-height: 44px; padding: 0 4px; color: var(--accent); letter-spacing: 0.05em; text-transform: none; font-size: 15px; font-weight: 600; }
+.todo { flex-wrap: wrap; }
+.td-due { color: var(--accent); }
+.td-due.late { color: var(--danger); }
+.todo.stale { border-style: dashed; }
+.td-stale { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 14px; }
+.td-stale-btns { display: flex; gap: 8px; }
+.td-stale .chip { min-height: 44px; }
+.td-stale .chip.armed { color: var(--danger); border-color: var(--danger); }
+.td-days { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-days .chip { min-height: 44px; }
+.td-days .chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }

@@ -20,7 +20,7 @@ const Tribe = {
   },
 
   // Actions that need my OK first. Everything else the agents just do.
-  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne", "set_bedtime", "delete_spend"],
+  NEEDS_OK: ["uncomplete_quest", "edit_quest", "delete_quest", "finish_workout", "log_rest_day", "edit_routine", "untake_supplement", "edit_supplement", "delete_supplement", "finish_book", "edit_book", "delete_book", "delete_epic", "buy_reward", "delete_cologne", "set_bedtime", "delete_spend", "delete_todo"],
 
   // Ranks grow with the XP each agent's area has earned.
   RANKS: [[0, "Pebble"], [100, "Flint"], [300, "Bone"], [700, "Stone"], [1500, "Mammoth"], [3000, "Fire"], [6000, "Legend"]],
@@ -30,7 +30,7 @@ const Tribe = {
   // Quick-tap questions for each agent.
   PROMPTS: {
     chief: ["Plan my night", "Something's coming up", "Gym or clean my room?", "How am I doing this week?"],
-    quests: ["Check in on my quests", "Suggest a new quest"],
+    quests: ["Check in on my quests", "What's on my to-do list?", "Suggest a new quest"],
     gym: ["Plan targets for my next workout", "Feedback on my last workout"],
     supps: ["What's left to take tonight?", "What does each one do?"],
     library: ["What should I read next?", "Quiz me on my notes"],
@@ -145,6 +145,7 @@ const Tribe = {
       pagesReadTonight: Library.pagesToday(),
       sleep: Sleep.context(),
       dayPlans: DayPlan.context(),
+      todos: Todos.context(),
       money: Finance.context(),
       chef: Chef.context(),
       thisWeek: Game.weekSummary(),
@@ -325,6 +326,10 @@ const Tribe = {
       case "tick_shopping_item": return `Got ${i.item}`;
       case "delete_spend": { const e = App.data.finance.entries.find((x) => x.id === i.spend_id); return `Delete ${e ? `${Finance.money(e.amount)} ${e.what}` : "spend"}`; }
       case "ask_agent": return `Order to ${this.name(i.agent)}`;
+      case "add_todo": return `To-do: ${i.text}${i.day && DayPlan.days().includes(i.day) ? ` (${DayPlan.when(i.day)})` : i.day ? ` (${i.day})` : ""}`;
+      case "tick_todo": return `Done: ${Todos.item(i.todo_id)?.text || "to-do"}`;
+      case "move_todo": return `Moved "${Todos.item(i.todo_id)?.text || "to-do"}" to ${i.day ? (DayPlan.days().includes(i.day) ? DayPlan.when(i.day) : i.day) : "any day"}`;
+      case "delete_todo": return `Drop to-do "${Todos.item(i.todo_id)?.text || "to-do"}"`;
       case "plan_day": return `Day plan (${DayPlan.days().includes(i.day) ? DayPlan.when(i.day) : i.day}): ${i.event || ""}${i.bedtime ? ` · asleep by ${DayPlan.validTime(i.bedtime) ? DayPlan.clock(i.bedtime) : i.bedtime}` : ""}`;
       default: return use.name;
     }
@@ -617,6 +622,29 @@ const Tribe = {
       App.save();
       return `Bought "${r.name}". ${Shop.balance()} shells left.`;
     },
+    // To-dos (idea 17). Kran keeps them; deleting asks me first.
+    add_todo({ text, day }) {
+      const x = Todos.add(text, day || null);
+      App.save();
+      return `Added (id ${x.id})${x.due ? ` for ${DayPlan.when(x.due)}` : ""}.`;
+    },
+    tick_todo({ todo_id }) {
+      if (!Todos.setDone(todo_id, true)) return "Already done.";
+      App.save();
+      App.toast(`+${Todos.XP} XP`);
+      return `Done, +${Todos.XP} XP.`;
+    },
+    move_todo({ todo_id, day }) {
+      Todos.move(todo_id, day || null);
+      App.save();
+      return "Moved.";
+    },
+    delete_todo({ todo_id }) {
+      if (!Todos.item(todo_id)) throw new Error("No to-do with that id");
+      Todos.remove(todo_id);
+      App.save();
+      return "Dropped.";
+    },
     // Ugo rearranges a day on his own (idea 15). Undo is on the day view.
     plan_day({ day, event, why, bedtime, blocks }) {
       const p = DayPlan.save({ day, event, why, bedtime, blocks });
@@ -874,6 +902,7 @@ const Tribe = {
       "1. Sleep: his bedtime tonight (asleep by 1 PM at the latest, 11 AM to noon is a good day) and how many episodes of me time fit before it.\n" +
       "2. Gym: what's next (gym.nextRoutine) and where he is on his 4 gym days this week; lighter if he slept badly or his night journal energy is low; legs is the easy day.\n" +
       "3. Money or food: one specific move tonight, with a real number: the box to pack (chef.tonight), or his fun money left (money.funMoneyLeftThisWeek), or a sleep-on-it item ready to decide. Coffee at home, no gas-station croissant and energy drink.\n" +
+      (Todos.tonight().length ? `A to-do is due tonight (todos.open): end line 3 with the one that matters most, e.g. "Then: ${Todos.tonight()[0].text}."\n` : "") +
       "If a line could be sent to anyone, rewrite it." +
       (monday ? " It's a new week: begin line 2 or 3 with a few words on last week (lastWeek data)." : "") +
       this.whyAsk();

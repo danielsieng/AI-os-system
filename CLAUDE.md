@@ -18,7 +18,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
 - **Sync between devices is built** (Dec 2026): my data syncs between iPhone, iPad and Mac through my Cloudflare worker. See "Sync between my devices" below.
 - **Ugo rearranges my day (idea 15) is built** (Dec 2026). See "Ugo rearranges my day" below.
-- **Next, one at a time with my OK between each:** idea 17 (to-do list), then 18 (weekly report card), then 16 (nudges). Details in `IDEAS.md`.
+- **To-do list for real life (idea 17) is built** (Dec 2026). See "To-do list" below.
+- **Next, one at a time with my OK between each:** idea 18 (weekly report card), then 16 (nudges). Details in `IDEAS.md`.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
@@ -231,6 +232,17 @@ Idea 15 from `IDEAS.md`. My picks (Dec 2026): only what I tell Ugo (no phone cal
 - **Cost:** a planning chat is about 3 to 5 normal chats (Ugo asks 2 or 3 cavemen), a few cents a month on Haiku.
 - Saved data: `data.days` { plans: [{ day, event, why, bedtime, blocks: [{time, what, changed}], made }] } (data version 15).
 
+## To-do list (built Dec 2026, `modules/todos.js`)
+
+Idea 17 from `IDEAS.md`. My picks (Dec 2026): a section on the Daily Quests screen (not its own tile), kept by Kran, 5 XP each.
+
+- **One-off tasks** (clean my room, an errand, a bill, a call) in a "To-do" section under my daily quests. "+ To-do" opens a sheet: a few words and an optional day (Any day, Tonight, Tomorrow, then the next days). Tap a to-do to tick it (+5 Mindset XP), ✎ to edit or delete (two taps).
+- **Apart from daily quests:** a to-do never touches my streak or the all-quests bonus. Its XP goes into the day it was done (`log[day].todo` = [{id, xp, stat}]) and counts for levels, the hunt and shells like any XP. Un-ticking takes it back.
+- **Order:** late and tonight first (red "Late" tag), then by day, then any day. Done tonight stays at the bottom, crossed out. The Quests tile shows "· 2 to-dos".
+- **Old to-dos don't pile up:** a week after it was added (or a week past its day), a to-do gets a dashed border and "Left for a week. Kran asks: Do it · Move it · Drop it". Plain buttons, so they work with the tribe asleep. Moving it counts as fresh for another week.
+- **Tribe:** `todos` in `Tribe.context()`. Kran's tools: `add_todo`, `tick_todo`, `move_todo` (act alone), `delete_todo` (asks me). "Remind me to pay the phone bill Friday" in any chat (or Ugo's order) adds it. Ugo's briefing ends line 3 with tonight's to-do when one is due, and his day plans fit in to-dos due that day.
+- Saved data: `data.todos` { items: [{ id, text, due, added, done }] } (`due`, `added`, `done` are app day keys; data version 16).
+
 ## Library (built Dec 2026)
 
 My idea; Claude picked the agent's name (I said I didn't need to choose).
@@ -301,7 +313,7 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 | Agent | Name (mine) | Lives in | Does |
 |---|---|---|---|
 | Chief | **Ugo** | Tribe tile on the home screen | Sees everything, plans my night, gives orders to the others (`ask_agent`), rearranges a day when something comes up (`plan_day`) |
-| Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests |
+| Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests; keeps my to-do list |
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
 | Lore keeper | **Mook** | Library | Adds books, logs reading, saves notes, suggests books, quizzes me |
@@ -365,6 +377,7 @@ ai-os/
     adventures.js    the night sky, expeditions and bets
     vision.js        the vision stone (my why) and titles
     dayplan.js       Ugo rearranges my day (one plan per day, timeline, Undo)
+    todos.js         to-do list for real life (on the Daily Quests screen)
     artifacts.js     the trophy cave: artifacts crafted from my real wins
     shop.js          the Shell Shop (real-life rewards)
     ascension.js     epic quests, weekly goals and the tribe council

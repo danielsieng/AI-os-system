@@ -60,8 +60,8 @@ const App = {
         total.all += r.xp; // reading counts toward Mindset
         total.mind += r.xp;
       }
-      for (const s of [...(day.sleep || []), ...(day.money || [])]) {
-        total.all += s.xp; // asleep on time (Body), kept my Me time word, money wins (Mindset)
+      for (const s of [...(day.sleep || []), ...(day.money || []), ...(day.todo || [])]) {
+        total.all += s.xp; // asleep on time (Body), kept my Me time word, money wins, to-dos (Mindset)
         total[s.stat] += s.xp;
       }
       for (const e of day.epic || []) {
@@ -271,7 +271,7 @@ const App = {
       t.className = "tile panel" + (m.ready ? "" : " locked");
       t.style.setProperty("--i", i);
       let badge = "Coming soon";
-      if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today`;
+      if (m.id === "quests") badge = `${Quests.doneCount()}/${this.data.quests.length} today${Todos.open().length ? ` · ${Todos.statusText()}` : ""}`;
       if (m.id === "tribe") badge = Tribe.enabled() ? `${this.data.tribe.names.chief} & tribe` : "Asleep";
       if (m.id === "library") badge = Library.statusText();
       if (m.id === "sleep") badge = Sleep.statusText();
@@ -410,6 +410,7 @@ const App = {
     Colognes.init();
     Titles.init();
     DayPlan.init();
+    Todos.init();
     Artifacts.init();
     Bets.init();
     setInterval(() => Expeditions.check(), 60000); // cavemen come home while the app is open

@@ -83,7 +83,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 14 | A smarter brain | **Yes** | Big |
 | 15 | Ugo rearranges my day | **Built** (Dec 2026) | Big |
 | 16 | Nudges that come to me | **Yes** | Medium |
-| 17 | To-do list for real life | **Yes** | Small |
+| 17 | To-do list for real life | **Built** (Dec 2026) | Small |
 | 18 | Weekly report card (council upgrade) | **Yes** | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
@@ -440,9 +440,9 @@ Added Dec 18, 2026, from a voice chat. **Not built yet.** Probably the most usef
 
 ---
 
-## 17. To-do list for real life
+## 17. To-do list for real life · BUILT Dec 2026
 
-Added Dec 18, 2026, from a voice chat. **Not built yet.**
+Added Dec 18, 2026, from a voice chat. **Built Dec 18, 2026** (`modules/todos.js`, see CLAUDE.md). My answers: a section on the Daily Quests screen, kept by Kran, 5 XP each, "Do it · Move it · Drop it" after a week.
 
 **The idea:** the app tracks habits, but there's nowhere for one-off tasks: clean my room, an errand, a bill, a call to make. A real assistant holds those for me.
 
