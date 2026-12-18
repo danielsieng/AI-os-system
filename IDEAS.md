@@ -84,7 +84,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 15 | Ugo rearranges my day | **Built** (Dec 2026) | Big |
 | 16 | Nudges that come to me | **Yes** | Medium |
 | 17 | To-do list for real life | **Built** (Dec 2026) | Small |
-| 18 | Weekly report card (council upgrade) | **Yes** | Small |
+| 18 | Weekly report card (council upgrade) | **Built** (Dec 2026) | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -464,9 +464,9 @@ Added Dec 18, 2026, from a voice chat. **Built Dec 18, 2026** (`modules/todos.js
 
 ---
 
-## 18. Weekly report card (upgrade to the council)
+## 18. Weekly report card (upgrade to the council) · BUILT Dec 2026
 
-Added Dec 18, 2026, from a voice chat. **Not built yet.** The Sunday tribe council already exists: Ugo reviews my week and sets 3 goals, but only when I hold it, and it's mostly about goals. This upgrade makes it a straight look at how my week really went.
+Added Dec 18, 2026, from a voice chat. **Built Dec 18, 2026** (`modules/report.js`, see CLAUDE.md). My answers: Sunday when I wake (covers Monday to Saturday night), straight but not mean, the fix becomes next week's first goal, past cards on the epic quests screen. The Sunday tribe council already exists: Ugo reviews my week and sets 3 goals, but only when I hold it, and it's mostly about goals. This upgrade makes it a straight look at how my week really went.
 
 **The idea:** every Sunday, Ugo gives me a short report card with real numbers, so I see the pattern instead of just day by day. That's where habits quietly slide.
 

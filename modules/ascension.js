@@ -100,8 +100,11 @@ const Ascension = {
   setGoals(goals, week = this.councilWeek()) {
     const list = (goals || []).map((g) => String(g).trim().slice(0, 80)).filter(Boolean).slice(0, 3);
     if (!list.length) throw new Error("No goals given");
-    this.e.weeks[week] = list.map((text) => ({ text, done: null }));
-    return list.length;
+    // The report card's fix (idea 18) always stays one of the 3.
+    const fix = this.goals(week).find((g) => g.fix);
+    const rest = list.filter((t) => !fix || t.toLowerCase() !== fix.text.toLowerCase()).map((text) => ({ text, done: null }));
+    this.e.weeks[week] = (fix ? [fix, ...rest] : rest).slice(0, 3);
+    return this.e.weeks[week].length;
   },
 
   setGoal(i, on, week = Game.weekDays()[0]) {
@@ -119,12 +122,14 @@ const Ascension = {
     App.go("tribe");
     Tribe.select("chief");
     const sunday = this.councilWeek() !== Game.weekDays()[0];
-    Tribe.send("chief", `Hold the weekly tribe council${sunday ? " for next week" : " for this week"}. Look at my night journal energy too, and set goals that fit how I've been feeling.`);
+    const fix = Report.fixFor(this.councilWeek());
+    Tribe.send("chief", `Hold the weekly tribe council${sunday ? " for next week" : " for this week"}. Look at my night journal energy and my report card too, and set goals that fit how I've been feeling.${fix ? ` Keep the report card's fix "${fix.text}" as one of the 3 goals.` : ""}`);
   },
 
   isCouncilNight() {
     const today = Day.key();
-    return today === Game.weekDays(today)[6] && !this.e.weeks[this.councilWeek()];
+    // Held = next week has its 3 goals (the report card's fix alone doesn't count).
+    return today === Game.weekDays(today)[6] && this.goals(this.councilWeek()).filter((g) => !g.fix).length === 0;
   },
 
   // ---------- Drawing the screen ----------
@@ -145,7 +150,8 @@ const Ascension = {
         <button class="btn" data-act="council">${this.isCouncilNight() ? "🔥 Council night: hold it" : "Hold tribe council"}</button>
         <button class="btn ghost" data-act="add-goal">+ Goal</button>
       </div>
-      <p class="small dim">Best on Sunday: ${esc(Tribe.name("chief"))} reviews your week and sets next week's three goals.</p>`;
+      <p class="small dim">Best on Sunday: ${esc(Tribe.name("chief"))} reviews your week and sets next week's three goals.</p>
+      ${Report.pastHtml()}`;
 
     const phases = [["body", "Body"], ["mind", "Mindset"], ["money", "Money"], ["youtube", "YouTube"]];
     let i = 0;
