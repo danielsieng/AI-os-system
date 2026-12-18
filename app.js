@@ -261,7 +261,8 @@ const App = {
       </div>`).join("");
 
     document.getElementById("shell-chip").innerHTML = `<span class="shell-icon">${Shop.SHELL}</span><b class="mono">${Shop.balance()}</b>`;
-    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + DayPlan.homeHtml() + Sleep.homeHtml() + Tribe.decideHtml() + Finance.homeHtml() + Game.homeHtml();
+    Report.check(); // Sunday's weekly report card (made once a week)
+    document.getElementById("home-extra").innerHTML = Tribe.briefingHtml() + Report.homeHtml() + DayPlan.homeHtml() + Sleep.homeHtml() + Tribe.decideHtml() + Finance.homeHtml() + Game.homeHtml();
     Tribe.briefing(); // Ugo's nightly briefing (fetched once per day)
 
     const tiles = document.getElementById("tiles");
@@ -436,6 +437,7 @@ const App = {
       else if (e.target.closest("[data-act=vision]")) Vision.open();
       else if (e.target.closest("[data-act=dayplan]")) DayPlan.open(e.target.closest("[data-act=dayplan]").dataset.day);
       else if (e.target.closest("[data-act=council]")) Ascension.holdCouncil();
+      else if (e.target.closest("[data-act=report-close]")) { Report.hide(); this.save(); this.renderHome(); }
       else if (e.target.closest("[data-act=exp-show]")) Expeditions.show(e.target.closest("[data-act=exp-show]").dataset.id);
       else if (close) { this.data.game.briefing.hidden = true; this.save(); this.renderHome(); }
       else if (go) this.go(go.dataset.go);

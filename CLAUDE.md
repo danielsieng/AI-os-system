@@ -19,7 +19,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Sync between devices is built** (Dec 2026): my data syncs between iPhone, iPad and Mac through my Cloudflare worker. See "Sync between my devices" below.
 - **Ugo rearranges my day (idea 15) is built** (Dec 2026). See "Ugo rearranges my day" below.
 - **To-do list for real life (idea 17) is built** (Dec 2026). See "To-do list" below.
-- **Next, one at a time with my OK between each:** idea 18 (weekly report card), then 16 (nudges). Details in `IDEAS.md`.
+- **Weekly report card (idea 18) is built** (Dec 2026). See "Weekly report card" below.
+- **Next, with my OK:** idea 16 (nudges). Details in `IDEAS.md`.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
@@ -243,6 +244,17 @@ Idea 17 from `IDEAS.md`. My picks (Dec 2026): a section on the Daily Quests scre
 - **Tribe:** `todos` in `Tribe.context()`. Kran's tools: `add_todo`, `tick_todo`, `move_todo` (act alone), `delete_todo` (asks me). "Remind me to pay the phone bill Friday" in any chat (or Ugo's order) adds it. Ugo's briefing ends line 3 with tonight's to-do when one is due, and his day plans fit in to-dos due that day.
 - Saved data: `data.todos` { items: [{ id, text, due, added, done }] } (`due`, `added`, `done` are app day keys; data version 16).
 
+## Weekly report card (built Dec 2026, `modules/report.js`)
+
+Idea 18 from `IDEAS.md`, an upgrade to the weekly council. My picks (Dec 2026): Sunday when I wake, straight but not mean, the fix becomes a goal, old cards on the epic quests screen.
+
+- **When:** the first time I open the app on Sunday (my 4 PM day), a "Weekly report card" home card shows for that day (✕ hides it). It covers **Monday to Saturday night** (6 nights); Sunday's own night counts toward next week's card.
+- **The numbers** (plain counting on the phone): asleep on time (X of 6 nights, plus average asleep time), gym (X of 4 days), fun money (spent of $100), real meals packed (nights I ticked "Coffee made, meal packed?"). Each has an arrow against the week before (▲ better, ▼ worse, = same; for money, less is better).
+- **Ugo's three lines:** Win, Slip, Fix, from one small Claude call a week (the same brief call as the nightly briefing, no server change). Straight about the slip, with its number. Without the tribe, the numbers still show.
+- **The fix becomes a goal:** it goes in as the first of next week's 3 goals (marked `fix: true`). The council keeps it: `Ascension.setGoals` puts it back if the council leaves it out, and the council is still "not held" until the other goals are set. "Hold the council ›" is on the card.
+- **Kept:** every card is saved; "Past report cards" on the epic quests screen lists them (tap one to open it). Ugo sees the last 4 in `Tribe.context()` (`reportCards`).
+- Saved data: `data.reports` { cards: [{ week (Monday key), made, nums, prev, lines: {win, slip, fix}, hidden }] } (data version 17).
+
 ## Library (built Dec 2026)
 
 My idea; Claude picked the agent's name (I said I didn't need to choose).
@@ -302,7 +314,7 @@ My idea; Claude picked the agent's name (I said "you give it a name"). I chose l
 ## Epic quests and the weekly council (built Dec 2026, `modules/ascension.js`)
 
 - Tapping the **Ascension banner** opens epic quests: big goals per phase (Body, Mindset, Money, YouTube) with steps. +20 XP per step, +150 XP for finishing one (XP goes to the phase's stat). Un-ticking the same day takes the XP back.
-- **3 weekly goals** (+20 XP each). I can add my own, or hold a **tribe council**: Ugo reviews my week (can ask up to 2 members for reports) and sets 3 measurable goals. On Sunday the council sets next week's goals, and the home screen shows a "Tribe council tonight" card.
+- **3 weekly goals** (+20 XP each). On Sunday the weekly report card's fix becomes one of next week's goals (see "Weekly report card"). I can add my own, or hold a **tribe council**: Ugo reviews my week (can ask up to 2 members for reports) and sets 3 measurable goals. On Sunday the council sets next week's goals, and the home screen shows a "Tribe council tonight" card.
 - Ugo's tools for this: set_weekly_goals, tick_weekly_goal, add_epic, tick_epic_step, delete_epic (asks me), add_reward, buy_reward (asks me).
 - Saved data: `data.shop` (rewards, bought), `data.epic` (quests, weeks), and per day `log[day].epic`.
 
@@ -378,6 +390,7 @@ ai-os/
     vision.js        the vision stone (my why) and titles
     dayplan.js       Ugo rearranges my day (one plan per day, timeline, Undo)
     todos.js         to-do list for real life (on the Daily Quests screen)
+    report.js        the weekly report card (Sunday, before the council)
     artifacts.js     the trophy cave: artifacts crafted from my real wins
     shop.js          the Shell Shop (real-life rewards)
     ascension.js     epic quests, weekly goals and the tribe council

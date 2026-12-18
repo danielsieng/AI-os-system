@@ -146,6 +146,7 @@ const Tribe = {
       sleep: Sleep.context(),
       dayPlans: DayPlan.context(),
       todos: Todos.context(),
+      reportCards: Report.context(),
       money: Finance.context(),
       chef: Chef.context(),
       thisWeek: Game.weekSummary(),
@@ -932,7 +933,7 @@ const Tribe = {
 
   redrawHomeExtra() {
     if (document.getElementById("view-home").classList.contains("hidden")) return;
-    document.getElementById("home-extra").innerHTML = this.briefingHtml() + DayPlan.homeHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
+    document.getElementById("home-extra").innerHTML = this.briefingHtml() + Report.homeHtml() + DayPlan.homeHtml() + Sleep.homeHtml() + this.decideHtml() + Finance.homeHtml() + Game.homeHtml();
   },
 
   initScreen() {
