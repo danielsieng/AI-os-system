@@ -114,6 +114,7 @@ const Quests = {
         ? "Cleared. Bonus earned."
         : `Clear all for +${this.BONUS_XP} bonus XP`;
     document.getElementById("reset-label").textContent = `Resets in ${Day.timeLeft()}`;
+    Todos.render(); // the to-do list sits under the quests
     Tribe.mount("quests", document.getElementById("coach-quests"));
   },
 

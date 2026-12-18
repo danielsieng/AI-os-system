@@ -98,6 +98,9 @@
 
     <ul class="quests" id="quest-list"></ul>
     <p class="dim small center">Tap a quest to complete it. Tap ✎ to edit.</p>
+
+    <!-- To-do list for real life (modules/todos.js) -->
+    <section id="todo-box"></section>
   </main>
 
   <!-- SUPPLEMENTS (drawn by modules/supps.js) -->
@@ -261,6 +264,23 @@
       <div class="sheet-actions">
         <button type="button" class="btn ghost danger" id="f-delete">Delete</button>
         <button type="button" class="btn ghost" id="f-cancel">Cancel</button>
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Pop-up sheet for adding/editing a to-do (modules/todos.js) -->
+  <div class="sheet-wrap hidden" id="todo-sheet">
+    <form class="sheet panel" id="todo-form">
+      <div class="label" id="td-title">New to-do</div>
+      <label>To-do
+        <input id="td-text" maxlength="80" placeholder="e.g. Pay the phone bill" autocomplete="off">
+      </label>
+      <div class="label dim">Which day?</div>
+      <div class="td-days" id="td-days"></div>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost danger" id="td-delete">Delete</button>
+        <button type="button" class="btn ghost" id="td-cancel">Cancel</button>
         <button type="submit" class="btn">Save</button>
       </div>
     </form>
@@ -588,6 +608,7 @@
   <script src="modules/ascension.js"></script>
   <script src="modules/vision.js"></script>
   <script src="modules/dayplan.js"></script>
+  <script src="modules/todos.js"></script>
   <script src="modules/artifacts.js"></script>
   <script src="modules/game.js"></script>
   <script src="modules/adventures.js"></script>
