@@ -82,6 +82,8 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 13 | Procrastination help | **Yes** | Medium |
 | 14 | A smarter brain | **Yes** | Big |
 | 15 | Ugo rearranges my day | **Yes** | Big |
+| 16 | Nudges that come to me | **Yes** | Medium |
+| 17 | To-do list for real life | **Yes** | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -410,6 +412,54 @@ Added Dec 18, 2026, from a voice chat. **Not built yet.**
 - Should this include things outside the app, like my real calendar? (Needs outside services, so ask first.)
 - Does Ugo plan just one day ahead, or a few days?
 - Show the new day as a card on the home screen, or its own screen?
+
+---
+
+## 16. Nudges that come to me
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.** Probably the most useful one for sleep.
+
+**The idea:** right now the app only helps when I open it. The tribe should reach me at the moments that matter, as phone notifications.
+
+**What it could look like:**
+- **After my shift (about 9 AM):** Dozo: "Shift's over. How many episodes today?" This catches me *before* I press play, which is the whole point of the Me time button.
+- **Before bedtime:** a nudge 30 minutes before my bedtime, then one at bedtime.
+- **Gym nights:** Bonk: "Push day. Bag packed?" before my shift ends.
+- **Few and short:** 2 or 3 a day at most, each using my real data. I pick which ones are on in Settings & backup.
+
+**Fits with what's built:** Dozo's bedtime and Me time (`modules/sleep.js`), Bonk's next routine, the 4 PM day in `day.js`, the Cloudflare worker (it can send the notifications on a timer).
+
+**Things to watch:**
+- iPhone only allows notifications for a web app that's added to the Home Screen, and it needs extra setup on the server. **Ask me before adding.**
+- Too many nudges and I'll ignore them all. Start with just the after-shift one.
+
+**Open questions for me:**
+- Which nudges do I want on at first?
+- Should they come from the caveman by name ("Dozo: ...") or just the app?
+
+---
+
+## 17. To-do list for real life
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.**
+
+**The idea:** the app tracks habits, but there's nowhere for one-off tasks: clean my room, an errand, a bill, a call to make. A real assistant holds those for me.
+
+**What it could look like:**
+- **A simple list:** add a task in a few words, with an optional day. Tick it off when done (small XP, like a quest).
+- **Tell the tribe:** "remind me to pay the phone bill Friday" in Ugo's chat adds it.
+- **Fits into my day:** Ugo's briefing mentions the one task that matters tonight. With idea 15, Ugo fits tasks into my day plan.
+- **Old tasks don't pile up:** anything left for a week, Ugo asks: do it, move it, or drop it?
+
+**Fits with what's built:** daily quests (`modules/quests.js`) for the tick and XP, Ugo's briefing, the decision room (cleaning my room vs. the gym), idea 15.
+
+**Things to watch:**
+- Keep it separate from daily quests, so one-off tasks don't change my streak.
+- New saved data, so **ask me before building.**
+
+**Open questions for me:**
+- Its own tile, or part of Daily Quests?
+- Should a caveman own it (a new one, or Kran)?
 
 ---
 
