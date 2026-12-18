@@ -17,6 +17,8 @@ This file tells Claude (and future me) what this app is, how it should look and 
 - **Cologne Shop with Snuk is built** (Dec 2026). See "Cologne Shop" below.
 - **The vision stone, titles and artifacts are built** (Dec 2026, from `IDEAS.md`). See "The why: vision stone, titles and artifacts" below.
 - **Sync between devices is built** (Dec 2026): my data syncs between iPhone, iPad and Mac through my Cloudflare worker. See "Sync between my devices" below.
+- **Ugo rearranges my day (idea 15) is built** (Dec 2026). See "Ugo rearranges my day" below.
+- **Next, one at a time with my OK between each:** idea 17 (to-do list), then 18 (weekly report card), then 16 (nudges). Details in `IDEAS.md`.
 - **Big ideas (planned, not built):** living world, Ugo as a real companion, predictions, seasons, rival tribe, legacy mode, skill-based tribe growth, night ritual, artifacts, mortality clock, procrastination help, a smarter brain for Ugo, and maybe story mode. Details in `IDEAS.md`.
 
 ## How to try it
@@ -217,6 +219,18 @@ Step 4 of the assistant plan.
 
 Step 5. A "Stuck on a choice?" card on home (when the tribe is awake): type a question or tap "Gym or clean my room?" / "Eat out or my box?". It opens Ugo's chat, and he checks my sleep, fun money left and next workout, then gives one answer with one reason (no pros-and-cons). A buy over $50 gets "wait a day" and he orders Pebbo to put it on the sleep-on-it list. Code: `Tribe.decideHtml()` / `Tribe.decide()`, rules in the Chief's persona in the worker.
 
+## Ugo rearranges my day (built Dec 2026, `modules/dayplan.js`)
+
+Idea 15 from `IDEAS.md`. My picks (Dec 2026): only what I tell Ugo (no phone calendar), up to 7 days ahead, a home card that opens the day, and Ugo may move that one day's bedtime on his own.
+
+- **How:** I tell Ugo in chat that something is coming up (or tap "Something's coming up"). He asks up to 3 cavemen it touches with `ask_agent` ("Advice only, change nothing"): Dozo for bedtime, Bonk for the gym, Sizz for food, Pebbo if it costs money. Then he picks ONE plan and saves it himself with `plan_day` (acts alone, no Allow).
+- **A plan** belongs to one app day (4 PM to 4 PM): the event, one line on why, a timeline (5 to 12 steps, `changed` marks what moved), and an optional one-day bedtime (asleep by 6:00 AM to 3:59 PM). A new plan for the same day replaces the old one.
+- **Bedtime:** `Sleep.bedtime(day)` uses the plan's bedtime for that day only, so Me time, the Sleep screen ("Moved for today by Ugo's plan") and the asleep-on-time XP all follow it. My everyday bedtime (`data.sleep.bedtime`) never changes here; changing that still goes through Dozo and asks me.
+- **Home card:** "Tomorrow · rearranged by Ugo" for the next planned day. Tapping it opens the day as a timeline with a big **Undo** (two taps). Undo deletes the plan, so the day and its bedtime go back to normal.
+- **Tribe:** every caveman sees `dayPlans` in `Tribe.context()` (the next 8 app days spelled out, so "2 PM Saturday" lands on the day that started Friday, and the saved plans). The Chief's steps are in his persona in the worker.
+- **Cost:** a planning chat is about 3 to 5 normal chats (Ugo asks 2 or 3 cavemen), a few cents a month on Haiku.
+- Saved data: `data.days` { plans: [{ day, event, why, bedtime, blocks: [{time, what, changed}], made }] } (data version 15).
+
 ## Library (built Dec 2026)
 
 My idea; Claude picked the agent's name (I said I didn't need to choose).
@@ -286,7 +300,7 @@ My AI agents are a **tribe of original caveman characters** (my idea, Dec 2026).
 
 | Agent | Name (mine) | Lives in | Does |
 |---|---|---|---|
-| Chief | **Ugo** | Tribe tile on the home screen | Sees everything, plans my night, gives orders to the others (`ask_agent`) |
+| Chief | **Ugo** | Tribe tile on the home screen | Sees everything, plans my night, gives orders to the others (`ask_agent`), rearranges a day when something comes up (`plan_day`) |
 | Quest keeper | **Kran** | Daily Quests | Ticks, adds, edits, deletes quests |
 | Gym brute | **Bonk** | Gym | Starts workouts, sets target weights, finishes workouts, logs rest days, edits routines |
 | Medicine man | **Tuk** | Supplements | Ticks supplements, adds them, sets bottle stock, explains what each does (no doses) |
@@ -350,6 +364,7 @@ ai-os/
     game.js          the fun layer: stats, weekly hunt, badges, sounds
     adventures.js    the night sky, expeditions and bets
     vision.js        the vision stone (my why) and titles
+    dayplan.js       Ugo rearranges my day (one plan per day, timeline, Undo)
     artifacts.js     the trophy cave: artifacts crafted from my real wins
     shop.js          the Shell Shop (real-life rewards)
     ascension.js     epic quests, weekly goals and the tribe council
