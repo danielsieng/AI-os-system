@@ -84,6 +84,7 @@ Everything above makes the app fun and alive. This is what gives it **meaning**:
 | 15 | Ugo rearranges my day | **Yes** | Big |
 | 16 | Nudges that come to me | **Yes** | Medium |
 | 17 | To-do list for real life | **Yes** | Small |
+| 18 | Weekly report card (council upgrade) | **Yes** | Small |
 
 (Boss battles and the tribe council were also suggested, but I already have them: the monthly boss and the weekly council.)
 
@@ -460,6 +461,27 @@ Added Dec 18, 2026, from a voice chat. **Not built yet.**
 **Open questions for me:**
 - Its own tile, or part of Daily Quests?
 - Should a caveman own it (a new one, or Kran)?
+
+---
+
+## 18. Weekly report card (upgrade to the council)
+
+Added Dec 18, 2026, from a voice chat. **Not built yet.** The Sunday tribe council already exists: Ugo reviews my week and sets 3 goals, but only when I hold it, and it's mostly about goals. This upgrade makes it a straight look at how my week really went.
+
+**The idea:** every Sunday, Ugo gives me a short report card with real numbers, so I see the pattern instead of just day by day. That's where habits quietly slide.
+
+**What it could look like:**
+- **The numbers:** sleep (how many nights asleep by 1 PM, average bedtime), gym (days out of 4), fun money (spent out of $100), plus food (real meals packed).
+- **One win, one slip, one fix:** three short lines, using my data. The fix becomes one of next week's 3 goals.
+- **Compared to last week:** an arrow up or down for each number.
+- **Shows up on its own:** a card on the home screen on Sunday, without me having to hold the council first. Then the council sets goals as it does now.
+- **Kept:** old report cards are saved, so I can look back over the months (fits "Memory and history").
+
+**Fits with what's built:** the council and weekly goals (`modules/ascension.js`, `set_weekly_goals` in `server/coach-worker.js`), sleep, gym, finance and chef data, the Monday line in Ugo's briefing. The numbers are simple counting on the phone; only the three lines need Claude.
+
+**Open questions for me:**
+- Sunday, or the morning after my last shift of the week?
+- Should Ugo be gentle or blunt about the slip?
 
 ---
 
